@@ -1,0 +1,113 @@
+/*
+ * The only place colours and type sizes are defined.
+ * 1. Palette: raw colours from the IA v3 design.
+ * 2. Semantic tokens: what each colour is FOR. Components use these (through Tailwind classes or chartColors.ts).
+ * See the Style guide page (/style-guide) for every token rendered.
+ */
+
+:root {
+  /* ---------- 1. palette ---------- */
+  --palette-ink-900: #192b3d;
+  --palette-ink-700: #33475a;
+  --palette-ink-500: #526677;
+  --palette-ink-300: #8a99a6;
+  --palette-navy-700: #173e50;
+  --palette-teal-600: #287b83;
+  --palette-teal-500: #43878b;
+  --palette-teal-50: #e6f0f2;
+  --palette-link: #087579;
+  --palette-link-hover: #05585b;
+  --palette-copper-500: #a56c44;
+  --palette-copper-300: #c48a5c;
+  --palette-copper-800: #7a4a26;
+  --palette-copper-50: #f6ede6;
+  --palette-slate-500: #59758e;
+  --palette-red-500: #b45d45;
+  --palette-red-800: #932f20;
+  --palette-red-50: #fbeeea;
+  --palette-green-800: #05605c;
+  --palette-green-50: #e7f3f1;
+  --palette-amber-800: #7a5a12;
+  --palette-amber-50: #fbf3e2;
+  --palette-violet-500: #6d5a96;
+  --palette-violet-800: #3f3360;
+  --palette-violet-50: #f1eef7;
+  --palette-grey-50: #f6f8fa;
+  --palette-grey-100: #f4f6f8;
+  --palette-grey-200: #e1e7eb;
+  --palette-grey-300: #d7dfe5;
+  --palette-grey-400: #bcc9d2;
+  --palette-white: #ffffff;
+  --palette-shadow: rgba(16, 24, 32, 0.14);
+
+  /* ---------- 2. semantic tokens (shadcn names first) ---------- */
+  --background: var(--palette-grey-100);
+  --foreground: var(--palette-ink-900);
+  --card: var(--palette-white);
+  --card-foreground: var(--palette-ink-900);
+  --popover: var(--palette-white);
+  --popover-foreground: var(--palette-ink-900);
+  --primary: var(--palette-navy-700);
+  --primary-foreground: var(--palette-white);
+  --secondary: var(--palette-grey-50);
+  --secondary-foreground: var(--palette-ink-900);
+  --muted: var(--palette-grey-50);
+  --muted-foreground: var(--palette-ink-500);
+  --accent: var(--palette-teal-50);
+  --accent-foreground: var(--palette-navy-700);
+  --destructive: var(--palette-red-500);
+  --border: var(--palette-grey-300);
+  --border-subtle: var(--palette-grey-200);
+  --input: var(--palette-grey-400);
+  --ring: var(--palette-teal-600);
+  --radius: 0.5rem;
+
+  /* text */
+  --text-strong: var(--palette-ink-900);
+  --text-body: var(--palette-ink-700);
+  --text-muted: var(--palette-ink-500);
+  --text-disabled: var(--palette-ink-300);
+  --link: var(--palette-link);
+  --link-hover: var(--palette-link-hover);
+
+  /* status (comparison lines, tiles, badges) */
+  --good: var(--palette-green-800);
+  --good-bg: var(--palette-green-50);
+  --bad: var(--palette-red-800);
+  --bad-bg: var(--palette-red-50);
+  --warn: var(--palette-amber-800);
+  --warn-bg: var(--palette-amber-50);
+
+  /* notes (version comparison, agent updates, drill-down origin) */
+  --note: var(--palette-violet-800);
+  --note-bg: var(--palette-violet-50);
+  --note-accent: var(--palette-violet-500);
+
+  --shadow-menu: 0 6px 20px var(--palette-shadow);
+
+  /* trace sources (Conversation explorer) */
+  --source-copilot: var(--palette-navy-700);
+  --source-copilot-bg: var(--palette-teal-50);
+  --source-cristal: var(--palette-copper-800);
+  --source-cristal-bg: var(--palette-copper-50);
+  --trace-copilot: var(--palette-teal-500);
+  --trace-cristal: var(--palette-copper-300);
+  --trace-error: var(--palette-red-500);
+  --trace-unknown: var(--palette-grey-400);
+
+  /* charts (read by src/theme/chartColors.ts) */
+  --chart-1: var(--palette-teal-600);
+  --chart-2: var(--palette-navy-700);
+  --chart-3: var(--palette-copper-500);
+  --chart-4: var(--palette-slate-500);
+  --chart-5: var(--palette-teal-500);
+  --chart-bad: var(--palette-red-500);
+  --chart-grid: var(--palette-grey-200);
+  --chart-axis: var(--palette-ink-500);
+  --chart-weekend: var(--palette-grey-50);
+  --chart-marker: var(--palette-violet-500);
+  --chart-target: var(--palette-ink-300);
+
+  /* ---------- typography ---------- */
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

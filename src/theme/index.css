@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './tokens.css';
+
+/* Expose the tokens to Tailwind: bg-card, text-muted-foreground, text-good, bg-note-bg, text-kpi … */
+@theme inline {
+  --font-sans: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-strong: var(--text-strong);
+  --color-regular: var(--text-body);
+  --color-disabled: var(--text-disabled);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-good: var(--good);
+  --color-good-bg: var(--good-bg);
+  --color-bad: var(--bad);
+  --color-bad-bg: var(--bad-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-note: var(--note);
+  --color-note-bg: var(--note-bg);
+  --color-note-accent: var(--note-accent);
+  --color-source-copilot: var(--source-copilot);
+  --color-source-copilot-bg: var(--source-copilot-bg);
+  --color-source-cristal: var(--source-cristal);
+  --color-source-cristal-bg: var(--source-cristal-bg);
+  --color-trace-copilot: var(--trace-copilot);
+  --color-trace-cristal: var(--trace-cristal);
+  --color-trace-error: var(--trace-error);
+  --color-trace-unknown: var(--trace-unknown);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --shadow-menu: var(--shadow-menu);
+
+  /* Type scale: use text-page-title, text-section-title … instead of raw sizes. */
+  --text-page-title: 1.5rem;
+  --text-page-title--line-height: 2rem;
+  --text-page-title--font-weight: 700;
+  --text-section-title: 1.125rem;
+  --text-section-title--line-height: 1.6rem;
+  --text-section-title--font-weight: 600;
+  --text-card-title: 0.875rem;
+  --text-card-title--line-height: 1.25rem;
+  --text-card-title--font-weight: 600;
+  --text-kpi: 1.625rem;
+  --text-kpi--line-height: 2rem;
+  --text-kpi--font-weight: 700;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.4rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.1rem;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  a { @apply text-link hover:text-link-hover; }
+}
