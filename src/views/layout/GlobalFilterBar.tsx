@@ -1,79 +1,77 @@
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FilterChip, FilterSelect, NoteBanner, PageContainer, SegmentedControl } from '@/components/common';
+import { ChipMenu, chipClass, PillChoice } from '@/components/common';
 import { useFilterBarVM } from '@/viewmodels/useFilterBarVM';
 
-/** Filters shared by all pages: Assistant · View by · Period or Agent/Version/Compare · More filters. */
+/** Filter chips shared by all pages: Assistant · View by · Period (or Agent/Version/Compare) · + Filter. */
 export function GlobalFilterBar() {
   const vm = useFilterBarVM();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  if (!vm.ready) return <div className="flex gap-2.5"><Skeleton className="h-8 w-40 rounded-full" /><Skeleton className="h-8 w-32 rounded-full" /><Skeleton className="h-8 w-36 rounded-full" /></div>;
 
   return (
-    <section aria-label="Filters for all pages" className="border-b bg-card">
-      <PageContainer className="py-3.5">
-        {!vm.ready ? (
-          <div className="flex gap-3"><Skeleton className="h-14 w-64" /><Skeleton className="h-14 w-40" /><Skeleton className="h-14 w-64" /></div>
+    <section aria-label="Filters for all pages" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <ChipMenu label="Assistant" value={vm.filters.assistant} options={vm.assistantOptions} onChange={vm.setAssistant} />
+        <ChipMenu label="View by" value={vm.filters.view} options={vm.viewOptions} onChange={v => vm.setView(v as 'dates' | 'versions')} />
+
+        {vm.window?.isVersions ? (
+          <>
+            <ChipMenu label="Agent" value={vm.filters.agent} options={vm.agentOptions} onChange={vm.setAgent} />
+            <ChipMenu label="Version" value={vm.window.selVer} options={vm.versionOptions} onChange={vm.setVersion} />
+            <ChipMenu label="Compare with" value={vm.window.cmpVer} options={vm.compareOptions} onChange={vm.setCompare} />
+          </>
         ) : (
           <>
-            <div className="flex flex-wrap items-end gap-2.5">
-              <FilterSelect className="w-full sm:w-64" label="Assistant" value={vm.filters.assistant} options={vm.assistantOptions} onChange={vm.setAssistant} />
-              <SegmentedControl label="View by" value={vm.filters.view} onChange={vm.setView}
-                options={[{ value: 'dates', label: 'Dates' }, { value: 'versions', label: 'Versions' }]} />
-
-              {vm.window?.isVersions ? (
-                <>
-                  <FilterSelect className="w-full sm:w-52" label="Agent" value={vm.filters.agent} options={vm.agentOptions} onChange={vm.setAgent} />
-                  <FilterSelect className="w-full sm:w-64" label="Version" value={vm.window.selVer} options={vm.versionOptions} onChange={vm.setVersion} />
-                  <FilterSelect className="w-full sm:w-48" label="Compare with" value={vm.window.cmpVer} options={vm.compareOptions} onChange={vm.setCompare} />
-                </>
-              ) : (
-                <FilterSelect className="w-full sm:w-64" label="Period" value={vm.filters.period} options={vm.periodOptions} onChange={vm.setPeriod} />
-              )}
-
-              <Button variant="outline" aria-expanded={vm.moreOpen} onClick={vm.toggleMore}>{vm.moreLabel} {vm.moreOpen ? '▴' : '▾'}</Button>
-              <Button variant="outline" onClick={vm.reset}>Reset</Button>
-
-              <div className="flex flex-1 basis-64 flex-wrap items-center justify-end gap-1.5 text-caption text-muted-foreground">
-                {vm.chips.map(c => <FilterChip key={c.key} label={c.label} onRemove={c.remove} />)}
-                <span aria-live="polite">{vm.countLine}</span>
-              </div>
-            </div>
-
-            {vm.window?.isVersions && <NoteBanner className="mt-2.5">{vm.window.cmpNote}</NoteBanner>}
-
-            {!vm.window?.isVersions && vm.filters.period === 'custom' && (
-              <div className="mt-2.5 grid gap-2.5 rounded-md border border-dashed border-input p-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
-                <div><Label htmlFor="from">From</Label>
-                  <Input id="from" type="date" min={vm.dateMin} max={vm.dateMax} value={vm.customFrom} onChange={e => vm.setCustomFrom(e.target.value)} /></div>
-                <div><Label htmlFor="to">To</Label>
-                  <Input id="to" type="date" min={vm.dateMin} max={vm.dateMax} value={vm.customTo} onChange={e => vm.setCustomTo(e.target.value)} /></div>
-                <div className="self-end pb-2 text-caption text-muted-foreground">{vm.customDaysLine}</div>
-              </div>
+            <ChipMenu value={vm.filters.period} options={vm.periodOptions} onChange={vm.setPeriod} />
+            {vm.filters.period === 'custom' && (
+              <>
+                <ChipMenu label="From" value={vm.customFrom} options={vm.dayOptions} onChange={vm.setCustomFrom} />
+                <ChipMenu label="To" value={vm.customTo} options={vm.dayOptions} onChange={vm.setCustomTo} />
+              </>
             )}
-
-            {vm.moreOpen && (
-              <div className="mt-2.5 grid gap-2.5 border-t border-dashed border-input pt-2.5 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
-                <div className="relative">
-                  <Label htmlFor="person">Find a person</Label>
-                  <Input id="person" value={vm.person} placeholder="Type a name or email…" autoComplete="off" onChange={e => vm.setPerson(e.target.value)} />
-                  {vm.personSuggestions.length > 0 && (
-                    <div role="listbox" className="absolute z-40 mt-1 w-full rounded-md border bg-popover p-1 shadow-menu">
-                      {vm.personSuggestions.map(p => (
-                        <button key={p} type="button" role="option" aria-selected={false} onClick={() => vm.setPerson(p)}
-                          className="block w-full cursor-pointer rounded-sm px-2.5 py-2 text-left text-small hover:bg-muted">{p}</button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <FilterSelect label="Used in" value={vm.filters.channel} options={vm.channelOptions} onChange={vm.setChannel} />
-                <FilterSelect label="Type of question" value={vm.filters.type} options={vm.typeOptions} onChange={vm.setType} />
-                <FilterSelect label="Result" value={vm.filters.result} options={vm.resultOptions} onChange={vm.setResult} />
-              </div>
-            )}
+            <span className={chipClass({ variant: 'static' })} title="Every figure is compared with the period of the same length just before">vs {vm.window?.cmpLabel}</span>
           </>
         )}
-      </PageContainer>
+
+        <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+          <PopoverTrigger asChild>
+            <button type="button" className={chipClass({ variant: 'add', on: moreOpen })}>+ Filter{vm.chips.length ? ` (${vm.chips.length})` : ''}</button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="grid w-80 gap-3">
+            <div className="relative">
+              <label htmlFor="gperson" className="mb-1 block text-caption text-muted-foreground">Find a person</label>
+              <Input id="gperson" value={vm.person} placeholder="Type a name…" autoComplete="off" onChange={e => vm.setPerson(e.target.value)} />
+              {vm.personSuggestions.length > 0 && (
+                <div role="listbox" className="mt-1 rounded-md border p-0.5">
+                  {vm.personSuggestions.map(p => (
+                    <button key={p} type="button" role="option" aria-selected={false} onClick={() => vm.setPerson(p)}
+                      className="block w-full cursor-pointer rounded-sm px-2 py-1.5 text-left text-small hover:bg-accent">{p}</button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <PillChoice label="Used in" value={vm.filters.channel} options={vm.channelOptions} onChange={vm.setChannel} />
+            <PillChoice label="Type of question" value={vm.filters.type} options={vm.typeOptions} onChange={vm.setType} />
+            <PillChoice label="Result" value={vm.filters.result} options={vm.resultOptions} onChange={vm.setResult} />
+            <div className="flex justify-end"><Button variant="outline" size="xs" onClick={() => setMoreOpen(false)}>Done</Button></div>
+          </PopoverContent>
+        </Popover>
+
+        {vm.chips.map(c => (
+          <button key={c.key} type="button" aria-label={'Remove filter ' + c.label} onClick={c.remove} className={chipClass({ variant: 'remove' })}>{c.label} ✕</button>
+        ))}
+        {vm.dirty && <Button variant="link" size="xs" className="ml-1 text-small no-underline hover:underline" onClick={vm.reset}>Reset</Button>}
+
+        <span aria-live="polite" className="w-full text-caption tabular-nums text-muted-foreground md:ml-auto md:w-auto">{vm.countLine}</span>
+      </div>
+
+      {vm.window?.isVersions && <div className="rounded-md bg-note-bg px-3 py-2 text-[12.5px] text-note">{vm.window.cmpNote}</div>}
+      {!vm.window?.isVersions && vm.filters.period === 'custom' && <div className="text-caption text-muted-foreground">{vm.customDaysLine}</div>}
     </section>
   );
 }

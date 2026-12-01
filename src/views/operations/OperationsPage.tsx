@@ -1,40 +1,39 @@
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AgentUpdates, SideNav, SideRail } from '@/components/common';
+import type { OpsAreaId } from '@/models';
+import { useAgentUpdatesVM } from '@/viewmodels/useAgentUpdatesVM';
+import { useOpsSummaryVM } from '@/viewmodels/operations/useOpsSummaryVM';
 import { IssuesSection } from './IssuesSection';
 import { EarlyWarningsSection, FailuresSection, PerformanceSection } from './sections/WarningsPerformanceFailures';
 import { ConsumptionSection, QualityChecksSection, SqlHealthSection } from './sections/SqlQualityConsumption';
 import { DataFreshnessSection, ReleasesSection, TelemetrySection, UsageSection } from './sections/UsageFreshnessTelemetryReleases';
 
-const SECTIONS = [
-  { id: 'issues', label: 'Issues' },
-  { id: 'early-warnings', label: 'Early warnings' },
-  { id: 'performance', label: 'Performance' },
-  { id: 'failures', label: 'Failures and errors' },
-  { id: 'sql-health', label: 'SQL health' },
-  { id: 'quality-checks', label: 'Quality checks and review' },
-  { id: 'consumption', label: 'Consumption and cost' },
-  { id: 'usage', label: 'Usage patterns' },
-  { id: 'data-freshness', label: 'Source data freshness' },
-  { id: 'telemetry', label: 'Telemetry health' },
-  { id: 'releases', label: 'Release history' },
-];
+const PANELS: Record<OpsAreaId, () => React.JSX.Element> = {
+  issues: IssuesSection, 'early-warnings': EarlyWarningsSection, performance: PerformanceSection, failures: FailuresSection,
+  'sql-health': SqlHealthSection, 'quality-checks': QualityChecksSection, consumption: ConsumptionSection, usage: UsageSection,
+  'data-freshness': DataFreshnessSection, telemetry: TelemetrySection, releases: ReleasesSection,
+};
 
-/** Operations: section links, then every section. Each section loads on its own. */
+/** Operations: one sentence and every area grouped on the left, the selected area on the right. Each area loads on its own. */
 export function OperationsPage() {
+  const vm = useOpsSummaryVM();
+  const updates = useAgentUpdatesVM();
+  const Selected = PANELS[vm.selected] ?? IssuesSection;
+  const l = vm.lede;
+
   return (
-    <div className="flex flex-col gap-4">
-      <nav aria-label="Operations sections" className="flex flex-wrap gap-x-4 gap-y-1 rounded-md border bg-card px-4 py-2.5 text-small">
-        {SECTIONS.map(s => <a key={s.id} href={'#' + s.id}>{s.label}</a>)}
-      </nav>
-      <IssuesSection />
-      <EarlyWarningsSection />
-      <PerformanceSection />
-      <FailuresSection />
-      <SqlHealthSection />
-      <QualityChecksSection />
-      <ConsumptionSection />
-      <UsageSection />
-      <DataFreshnessSection />
-      <TelemetrySection />
-      <ReleasesSection />
+    <div className="flex flex-col items-start gap-6 lg:flex-row">
+      <SideRail
+        lede={vm.error
+          ? <span className="flex items-center gap-3 text-small text-bad">{vm.error}<Button variant="outline" size="xs" onClick={vm.retry}>Try again</Button></span>
+          : l ? <>Operations for the <b>{l.period}</b>: <b>{l.questions}</b> questions, <b>{l.failed}</b> failed, <b>{l.waitingReview}</b> answers waiting for review.</>
+            : <Skeleton className="h-16" />}
+      >
+        <SideNav label="Operations areas" items={vm.items} selected={vm.selected} onSelect={vm.select} groups={vm.groups} />
+        <AgentUpdates items={updates} />
+      </SideRail>
+      <Selected />
     </div>
   );
 }

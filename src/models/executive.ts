@@ -11,7 +11,8 @@
 import type { BreakdownItem, Granularity, Metric, MetricUnit, TimeSeries } from './api';
 
 export type ExecSectionId = 'adoption' | 'quality' | 'experience' | 'reliability' | 'cost';
-export type GlanceStatus = 'on_track' | 'watch' | 'attention' | 'growing' | 'slowing';
+/** 'unavailable' = the area's data source isn't connected yet (shown in grey, no status judgement). */
+export type GlanceStatus = 'on_track' | 'watch' | 'attention' | 'growing' | 'slowing' | 'unavailable';
 
 export interface GlanceTile {
   section: ExecSectionId;
@@ -21,6 +22,8 @@ export interface GlanceTile {
   status: GlanceStatus;
   /** Target the status is judged against, in the same unit (null = no target, e.g. adoption). */
   target: number | null;
+  /** Cost only: spent so far this month, for "61% of budget used". */
+  spentSoFar?: number;
 }
 
 export interface ExecSummary {

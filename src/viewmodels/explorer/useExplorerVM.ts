@@ -1,25 +1,25 @@
 import { useEffect, useMemo } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useDebounced } from '@/lib/useDebounced';
-import { fmtWait, fmtWhen } from '@/lib/format';
-import { FILTER_LABELS, TOOLS, type ConversationListParams, type FlowSpan, type TurnOutcome } from '@/models';
+import { fmtPct, fmtWait, fmtWhen } from '@/lib/format';
+import { FILTER_LABELS, TOOLS, type ConversationListParams, type FlowSpan, type TurnOutcome, type TurnSummary } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { queryKeys } from '@/services/queryKeys';
 import { useDrillStore } from '@/stores/drillStore';
-import { useExplorerStore, type PanelKey } from '@/stores/explorerStore';
+import { useExplorerStore } from '@/stores/explorerStore';
 import { useGlobalFilters } from '../useGlobalFilters';
 
 const fmtMs = (v: number) => (v >= 1000 ? (v / 1000).toFixed(2) + ' s' : Math.round(v) + ' ms');
-const OUTCOME_VARIANT: Record<TurnOutcome, 'good' | 'warn' | 'bad' | 'note'> = { Answered: 'good', Slow: 'warn', Failed: 'bad', 'Access denied': 'note' };
+const OUTCOME_TONE: Record<TurnOutcome, 'good' | 'watch' | 'bad' | 'neutral'> = { Answered: 'good', Slow: 'watch', Failed: 'bad', 'Access denied': 'neutral' };
 const TOOL_SHORT: Record<string, string> = { 'Cristal (company data)': 'Cristal', 'No tool (Copilot answered directly)': 'No tool' };
 
 /** The deepest failed step: where to land when opening a question from an issue. */
 const firstErrorIndex = (spans: FlowSpan[]) =>
   spans.reduce((best, x, i) => (i > 0 && x.status !== 'OK' && (best < 0 || x.depth > spans[best].depth) ? i : best), -1);
 
-/** Conversation explorer: filters, four panels (Conversations → Questions → End-to-end flow → Step details). */
+/** Conversation explorer: list on the left, the selected conversation's question, flow and step on the right. Something is always selected. */
 export function useExplorerVM() {
-  const { query, version, options } = useGlobalFilters();
+  const { query, version, options, window: w } = useGlobalFilters();
   const focus = useDrillStore(s => s.explorerFocus);
   const st = useExplorerStore();
   const search = useDebounced(st.filters.search, 300);
@@ -48,8 +48,9 @@ export function useExplorerVM() {
   const convs = list.data?.pages.flatMap(p => p.rows) ?? [];
   const total = list.data?.pages[0]?.total ?? 0;
 
-  // With a drill-down and nothing chosen yet, open the first conversation (and the question it pointed at).
-  const conversationId = st.conversationId ?? (focus && convs[0] ? convs[0].id : null);
+  // Selection always lands on something: the first conversation, the question a drill-down pointed at
+  // (or the first one with a problem), and the deepest failed step (or the first step).
+  const conversationId = st.conversationId ?? convs[0]?.id ?? null;
   const detail = useQuery({
     queryKey: queryKeys.conversation(version, conversationId ?? ''),
     queryFn: async () => (await dashboardService.getConversation(conversationId!)).data,
@@ -58,8 +59,10 @@ export function useExplorerVM() {
   });
   const turns = detail.data?.turns ?? [];
   const focusTurnId = focus?.kind === 'turn' && conversationId === focus.conversationId ? focus.turnId : undefined;
-  const turnId = st.turnId ?? (focus && detail.data ? (focusTurnId ?? turns[0]?.turnId ?? null) : null);
+  const problem = (t: TurnSummary) => t.outcome !== 'Answered';
+  const turnId = st.turnId ?? focusTurnId ?? (turns.find(problem) ?? turns[0])?.turnId ?? null;
   const turn = turns.find(t => t.turnId === turnId) ?? null;
+  const turnNo = turn ? turns.indexOf(turn) + 1 : 0;
 
   const flow = useQuery({
     queryKey: queryKeys.turnFlow(version, turnId ?? ''),
@@ -68,85 +71,86 @@ export function useExplorerVM() {
     staleTime: Infinity,
   });
   const spans = flow.data?.spans ?? [];
-  const autoSpan = focus && st.turnId == null && st.spanIndex == null ? firstErrorIndex(spans) : -1;
-  const spanIndex = st.spanIndex ?? (autoSpan >= 0 ? autoSpan : null);
+  const firstErr = firstErrorIndex(spans);
+  const spanIndex = st.spanIndex != null && st.turnId === turnId ? Math.min(st.spanIndex, spans.length - 1) : spans.length ? (firstErr >= 0 ? firstErr : 0) : null;
   const span = spanIndex != null ? spans[spanIndex] ?? null : null;
-
-  // Panels: unavailable ones fold to a strip with a hint; Conversations folds itself once a step is open.
-  const available: Record<PanelKey, boolean> = { conversations: true, questions: !!conversationId, flow: !!turnId, details: !!span };
-  const auto: Record<PanelKey, boolean> = { conversations: !!span, questions: false, flow: false, details: false };
-  const isFolded = (k: PanelKey) => !available[k] || (st.folded[k] ?? auto[k]);
-  const hint: Record<PanelKey, string> = { conversations: '', questions: 'Select a conversation', flow: 'Select a question', details: 'Select a step' };
-  const panel = (k: PanelKey, title: string, summary: string) => ({
-    key: k, title, folded: isFolded(k), available: available[k], summary: available[k] ? summary : hint[k],
-    toggle: () => { if (available[k]) st.setFolded(k, !isFolded(k)); },
-  });
   const T = flow.data?.totalMs ?? 1;
+  const people = options?.people ?? [];
 
   return {
-    // filters
+    // left column
+    periodPhrase: w?.periodPhrase ?? '',
+    lede: list.data ? { total, problems: list.data.pages[0]?.withProblemTotal ?? 0 } : null,
     search: st.filters.search,
     setSearch: (v: string) => st.setFilter({ search: v }),
-    filterSelects: [
-      { key: 'user', label: 'User', value: st.filters.user, options: [{ value: 'all', label: 'All users' }].concat((options?.people ?? []).map(p => ({ value: p, label: p }))) },
-      { key: 'outcome', label: 'Outcome', value: st.filters.outcome, options: [{ value: 'all', label: 'All outcomes' }, { value: 'ok', label: 'Answered' }, { value: 'fail', label: 'Failed' }, { value: 'denied', label: 'Access denied' }, { value: 'slow', label: 'Slow (over 1 min)' }] },
-      { key: 'channel', label: 'Used in', value: st.filters.channel, options: [{ value: 'all', label: FILTER_LABELS.channel.all }].concat((options?.channels ?? []).map(c => ({ value: c, label: FILTER_LABELS.channel[c] ?? c }))) },
-      { key: 'tool', label: 'Tool used', value: st.filters.tool, options: [{ value: 'all', label: 'All tools' }].concat(TOOLS.map(t => ({ value: t, label: TOOL_SHORT[t] ?? t }))) },
+    filterMenus: [
+      { key: 'outcome', value: st.filters.outcome, options: [{ value: 'all', label: 'All outcomes' }, { value: 'ok', label: 'Answered' }, { value: 'fail', label: 'Failed' }, { value: 'denied', label: 'Access denied' }, { value: 'slow', label: 'Slow (over 1 min)' }] },
+      { key: 'user', value: st.filters.user, options: [{ value: 'all', label: 'All users' }].concat(people.slice().sort().map(p => ({ value: p, label: p }))) },
+      { key: 'tool', value: st.filters.tool, options: [{ value: 'all', label: 'All tools' }].concat(TOOLS.map(t => ({ value: t, label: TOOL_SHORT[t] ?? t }))) },
+      { key: 'channel', value: st.filters.channel, options: [{ value: 'all', label: FILTER_LABELS.channel.all }].concat((options?.channels ?? []).map(c => ({ value: c, label: c === 'Teams' ? 'Microsoft Teams' : c }))) },
     ],
-    setSelect: (key: string, v: string) => st.setFilter({ [key]: v }),
-
-    panels: {
-      conversations: panel('conversations', '1 · Conversations', total + ' found'),
-      questions: panel('questions', '2 · Questions', detail.data?.person ?? ''),
-      flow: panel('flow', '3 · End-to-end flow', turn && flow.data ? `${fmtWait(turn.waitSeconds)} · ${spans.length} steps` : ''),
-      details: panel('details', '4 · Step details', span?.name ?? ''),
-    },
-
-    // 1 · conversations
+    setFilter: (key: string, v: string) => st.setFilter({ [key]: v }),
     listLoading: list.isPending, listError: list.error ? 'Couldn’t load conversations.' : '', retryList: () => list.refetch(),
-    countText: `${total} conversation${total === 1 ? '' : 's'}`,
     conversations: convs.map(c => ({
-      id: c.id, person: c.person, meta: `${fmtWhen(c.startedAt)} · ${c.channel}`, questions: `${c.questions} question${c.questions > 1 ? 's' : ''}`,
-      problems: c.withProblem ? `${c.withProblem} with a problem` : '', selected: c.id === conversationId, select: () => st.selectConversation(c.id),
+      id: c.id, person: c.person, when: fmtWhen(c.startedAt),
+      meta: `${c.questions} question${c.questions > 1 ? 's' : ''} · ${c.channel}`,
+      problems: c.withProblem ? `${c.withProblem} with a problem` : '',
+      selected: c.id === conversationId, select: () => st.selectConversation(c.id),
     })),
+    shownText: total > convs.length ? `Showing the newest ${convs.length} of ${total} · search to find older ones` : '',
     hasMore: !!list.hasNextPage, loadingMore: list.isFetchingNextPage, loadMore: () => list.fetchNextPage(),
     noResults: !list.isPending && !convs.length,
 
-    // 2 · questions
+    // conversation header
     detailLoading: detail.isPending && !!conversationId, detailError: detail.error ? 'Couldn’t load this conversation.' : '',
-    convHead: detail.data ? `${detail.data.person} · ${detail.data.email}` : '',
-    convMeta: detail.data ? `Conversation ${detail.data.id} · started ${fmtWhen(detail.data.startedAt)} · ${detail.data.channel}` : '',
-    turns: turns.map((t, i) => ({
-      id: t.turnId, n: 'Question ' + (i + 1), time: fmtWhen(t.time).split(', ')[1], question: t.question, answer: t.answer,
-      outcome: t.outcome, variant: OUTCOME_VARIANT[t.outcome],
-      meta: `${fmtWait(t.waitSeconds)} · ${t.tool}` + (t.feedback ? (t.feedback === 'up' ? ' · 👍' : ' · 👎') : ''),
-      selected: t.turnId === turnId, select: () => st.selectTurn(conversationId!, t.turnId),
-    })),
+    conv: detail.data && {
+      person: detail.data.person, email: detail.data.email,
+      meta: `Conversation ${detail.data.id} · started ${fmtWhen(detail.data.startedAt)} · ${detail.data.channel}`,
+    },
+    turnOptions: turns.length > 1 ? turns.map((t, i) => ({ value: t.turnId, label: `Question ${i + 1}` + (problem(t) ? ' ⚠' : '') })) : [],
+    turnId: turnId ?? '',
+    selectTurn: (id: string) => st.selectTurn(conversationId!, id),
 
-    // 3 · flow
+    // selected question
+    figures: turn ? [
+      { key: 'outcome', label: 'Outcome', value: turn.outcome, tone: OUTCOME_TONE[turn.outcome],
+        sub: turn.outcome === 'Answered' ? 'No errors' : turn.outcome === 'Slow' ? 'Answered, but over 1 min' : turn.outcome === 'Access denied' ? 'Blocked by data permissions' : flowError(spans) },
+      { key: 'wait', label: 'Wait time', value: fmtWait(turn.waitSeconds),
+        sub: flow.data ? (flow.data.split ? `Copilot ${fmtMs(flow.data.split.copilotMs)} · Cristal ${fmtMs(flow.data.split.cristalMs)}` : 'Copilot only') : '' },
+      { key: 'tool', label: 'Tool used', value: TOOL_SHORT[turn.tool] ?? turn.tool,
+        sub: turn.cristalTrace === 'not-called' ? 'Copilot only' : 'Trace match: ' + (turn.traceMatch ?? 'Not matched') },
+      { key: 'feedback', label: 'Feedback', value: turn.feedback == null ? 'Not rated' : turn.feedback === 'up' ? 'Thumbs up' : 'Thumbs down',
+        sub: turn.trustScore != null ? 'Trust score ' + fmtPct(turn.trustScore) : 'Not quality-checked' },
+    ] : [],
+    questionCaption: turn ? `Question ${turnNo} of ${turns.length} · ${fmtWhen(turn.time).split(', ')[1]}` : '',
+    question: turn?.question ?? null,
+    answer: turn?.answer ?? null,
+
+    // flow
     flowLoading: flow.isPending && !!turnId, flowError: flow.error ? 'Couldn’t load the steps for this question.' : '',
-    turnHead: turn?.question ?? null,
-    turnMeta: turn ? `Trace ${turn.turnId}` + (turn.cristalTrace === 'linked' ? ` · Cristal trace ${turn.cristalTraceId}` : turn.cristalTrace === 'missing' ? ' · Cristal trace not found' : '') + ` · ${fmtWait(turn.waitSeconds)} end to end` : '',
-    split: flow.data ? (flow.data.split ? `Copilot ${fmtMs(flow.data.split.copilotMs)} · Cristal ${fmtMs(flow.data.split.cristalMs)}` : 'Copilot only') : '',
+    flowHead: turn ? `${spans.length} steps · ${fmtWait(turn.waitSeconds)}` : '',
+    flowSub: turn ? `Trace ${turn.turnId}` + (turn.cristalTrace === 'linked' ? ` · Cristal trace ${turn.cristalTraceId}` : turn.cristalTrace === 'missing' ? ' · Cristal trace not found' : '') + ' · select a step to see its details' : '',
     spans: spans.map((x, i) => ({
-      index: i, name: x.name, depth: x.depth, source: x.source, kind: x.kind, duration: fmtMs(x.durationMs),
+      index: i, name: x.name, depth: x.depth, source: x.source, duration: fmtMs(x.durationMs),
       status: x.status, left: (x.startMs / T) * 100, width: Math.max(0.6, (x.durationMs / T) * 100),
-      selected: i === spanIndex, select: () => st.selectSpan(i),
+      selected: i === spanIndex, select: () => st.selectSpan(turnId!, i),
     })),
 
-    // 4 · details
+    // step
     span: span && {
-      name: span.name, meta: `${span.source} · ${span.kind} · ${fmtMs(span.durationMs)}`, error: span.error,
+      name: span.name, error: span.error,
       input: span.input == null ? null : span.input || '—',
-      output: span.output == null ? null : span.output || (span.error ? 'No output (see error above)' : '—'),
+      output: span.output == null ? null : span.output || (span.error ? 'No output (see the error)' : '—'),
       attributes: [
-        ['Span name', span.name], ['Source', span.source === 'Cristal' ? 'Cristal (Databricks MLflow trace)' : 'Copilot (App Insights)'],
-        ['Type', span.kind], ['Status', span.status], ['Started', '+' + fmtMs(span.startMs) + ' from start of turn'], ['Duration', fmtMs(span.durationMs)],
+        ['Source', span.source === 'Cristal' ? 'Cristal (Databricks MLflow trace)' : 'Copilot (App Insights)'],
+        ['Type', span.kind], ['Status', span.status], ['Started', '+' + fmtMs(span.startMs) + ' from start'], ['Duration', fmtMs(span.durationMs)],
         ['Model', span.model || '—'], ['Input tokens', span.tokensIn ? span.tokensIn.toLocaleString('en-GB') : '—'],
         ['Output tokens', span.tokensOut ? span.tokensOut.toLocaleString('en-GB') : '—'], ['Estimated cost', span.cost ? '$' + span.cost.toFixed(4) : '—'],
         ['Trace ID', span.traceId], ['Span ID', span.spanId],
       ] as [string, string][],
     },
-    detailTab: st.detailTab, setDetailTab: (t: string) => st.setDetailTab(t as 'io' | 'attributes'),
   };
 }
+
+/** The first error message in the flow, for the Outcome line. */
+const flowError = (spans: FlowSpan[]) => spans.find(x => x.status === 'ERROR' && x.error)?.error?.split('\n')[0].slice(0, 80) ?? 'Failed';

@@ -1,13 +1,17 @@
 /**
- * Operations › Issues endpoints.
+ * Operations › summary and Issues endpoints.
  *
  *   GET /api/v1/operations/issues                ?{DashboardQuery}
  *       → counts for the nine boxes (one request)
+ *   GET /api/v1/operations/summary               ?{DashboardQuery}
+ *       → figure, status and one line per area for the left column (one request)
  *   GET /api/v1/operations/issues/{box}          ?{DashboardQuery}&search&cursor&limit&focusKind&focusValue&focusLo&focusHi
  *       → one list, 50 rows at a time, newest/worst first; search and drill-down focus applied on the server
  *
  * Content fields (question text) come back null for roles that may not see content.
  */
+
+import type { MetricUnit } from './api';
 
 export type IssueBox =
   | 'disruptions' | 'recurringErrors' | 'failed' | 'slow' | 'lowScore' | 'thumbsDown' | 'expensive' | 'accessDenied' | 'missingTrace';
@@ -93,4 +97,31 @@ export interface IssueList<R extends IssueRow = IssueRow> {
   total: number;
   /** Pass back as cursor for the next 50; null at the end. */
   nextCursor: string | null;
+}
+
+// ---------- summary for the left column ----------
+
+export type OpsAreaId = 'issues' | 'early-warnings' | 'performance' | 'failures' | 'sql-health' | 'quality-checks' | 'consumption' | 'usage' | 'data-freshness' | 'telemetry' | 'releases';
+export type OpsAreaStatus = 'on_track' | 'watch' | 'attention' | 'none';
+
+/** One row of the Operations left column: headline figure, status and a short description line. */
+export interface OpsAreaSummary {
+  id: OpsAreaId;
+  value: number | null;
+  unit: MetricUnit;
+  /** For unit 'text' ("92 / 100", "14:00"). */
+  text?: string;
+  status: OpsAreaStatus;
+  /** Replaces the status word when status is 'none' ("Busiest weekday Wed", "Latest: Cristal v1.4"). */
+  statusText?: string;
+  /** "median · 95th pct 1 min 0 sec" */
+  detail: string;
+}
+
+/** GET /operations/summary — one call for the whole left column. */
+export interface OpsSummary {
+  questions: number;
+  failed: number;
+  waitingReview: number;
+  areas: OpsAreaSummary[];
 }

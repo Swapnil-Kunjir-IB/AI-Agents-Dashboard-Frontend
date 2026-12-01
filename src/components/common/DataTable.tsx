@@ -17,62 +17,74 @@ interface DataTableProps<T> {
   paging?: { shown: number; total: number; hasMore: boolean; loadingMore: boolean; loadMore: () => void; moreLabel?: string };
   /** Accessible name for the table. */
   label: string;
+  /** Caption and line above the table; search sits on the right of it. */
+  heading?: { title: string; sub?: string };
 }
 
 /** Table on TanStack Table: optional search, View button per row, server-side "Load more". */
-export function DataTable<T>({ columns, rows, onOpen, loading, emptyText, search, paging, label }: DataTableProps<T>) {
+export function DataTable<T>({ columns, rows, onOpen, loading, emptyText, search, paging, label, heading }: DataTableProps<T>) {
   const table = useReactTable({ data: rows, columns, getCoreRowModel: getCoreRowModel() });
   const colCount = columns.length + (onOpen ? 1 : 0);
 
   return (
     <div>
-      {search && (
-        <div className="relative mb-2.5 max-w-sm">
-          <SearchIcon className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-          <Input className="pl-8" value={search.value} placeholder={search.placeholder} aria-label={search.placeholder} onChange={e => search.onChange(e.target.value)} />
+      {(heading || search) && (
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-2.5">
+          {heading ? (
+            <div>
+              <div className="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{heading.title}</div>
+              {heading.sub && <div className="mt-0.5 text-caption text-muted-foreground">{heading.sub}</div>}
+            </div>
+          ) : <span />}
+          {search && (
+            <div className="relative w-full max-w-[260px]">
+              <SearchIcon className="pointer-events-none absolute top-2 left-3 size-4 text-muted-foreground" />
+              <Input className="h-8 rounded-full pl-8.5" value={search.value} placeholder={search.placeholder} aria-label={search.placeholder} onChange={e => search.onChange(e.target.value)} />
+            </div>
+          )}
         </div>
       )}
-      <div className="overflow-x-auto rounded-md border border-border-subtle">
+      <div className="overflow-x-auto">
         <table className="w-full border-collapse text-small" aria-label={label}>
-          <thead className="bg-muted">
+          <thead>
             {table.getHeaderGroups().map(hg => (
               <tr key={hg.id}>
                 {hg.headers.map(h => (
-                  <th key={h.id} scope="col" className="border-b px-3 py-2 text-left text-caption font-semibold whitespace-nowrap text-muted-foreground">
+                  <th key={h.id} scope="col" className="border-b py-2 pr-2 text-left align-bottom text-caption font-semibold text-muted-foreground">
                     {flexRender(h.column.columnDef.header, h.getContext())}
                   </th>
                 ))}
-                {onOpen && <th className="border-b px-3 py-2"><span className="sr-only">Open</span></th>}
+                {onOpen && <th className="border-b py-2"><span className="sr-only">Open</span></th>}
               </tr>
             ))}
           </thead>
           <tbody>
             {loading
               ? Array.from({ length: 4 }, (_, i) => (
-                <tr key={i}><td colSpan={colCount} className="px-3 py-2"><Skeleton className="h-5" /></td></tr>
+                <tr key={i}><td colSpan={colCount} className="py-2"><Skeleton className="h-5" /></td></tr>
               ))
               : table.getRowModel().rows.map(r => (
-                <tr key={r.id} className="border-b border-border-subtle last:border-0 hover:bg-muted/60">
+                <tr key={r.id} className="border-t border-border-subtle hover:bg-hover">
                   {r.getVisibleCells().map(c => (
-                    <td key={c.id} className={cn('px-3 py-2 align-top', (c.column.columnDef.meta as { className?: string } | undefined)?.className)}>
+                    <td key={c.id} className={cn('py-2 pr-2 align-top', (c.column.columnDef.meta as { className?: string } | undefined)?.className)}>
                       {flexRender(c.column.columnDef.cell, c.getContext())}
                     </td>
                   ))}
                   {onOpen && (
-                    <td className="px-3 py-1.5 text-right">
+                    <td className="py-1.5 pr-2 text-right">
                       <Button variant="outline" size="xs" onClick={() => onOpen(r.original)}>View</Button>
                     </td>
                   )}
                 </tr>
               ))}
             {!loading && !rows.length && (
-              <tr><td colSpan={colCount} className="px-3 py-6 text-center text-muted-foreground">{emptyText}</td></tr>
+              <tr><td colSpan={colCount} className="py-6 text-center text-muted-foreground">{emptyText}</td></tr>
             )}
           </tbody>
         </table>
       </div>
       {paging && paging.total > 0 && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 text-[12.5px] text-muted-foreground">
           <span aria-live="polite">Showing {paging.shown} of {paging.total}</span>
           {paging.hasMore && (
             <Button variant="outline" size="xs" onClick={paging.loadMore} disabled={paging.loadingMore}>

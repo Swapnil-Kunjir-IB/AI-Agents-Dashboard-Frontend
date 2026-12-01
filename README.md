@@ -36,11 +36,13 @@ src/
     mock/         in-browser sample data mirroring backend formulas; delete when the backend is live
   viewmodels/     VM: hooks that join URL filters, TanStack Query and Zustand into what a view shows
   stores/         Zustand stores for UI-only state
-  views/          V: layout (AppShell, GlobalFilterBar, DrillBanner), executive/ (one file per section), pages/
+  views/          V: layout (AppShell, GlobalFilterBar, DrillBanner), executive/, operations/, explorer/ (one file per area), pages/
   components/
-    ui/           shadcn/ui primitives (button, card, select, popover, toggle-group, badge, tooltip, sonner…)
-    common/       app building blocks (FilterSelect, SegmentedControl, StatBox, KpiGrid, SectionCard, InfoTip, NoteBanner…)
-    charts/       Recharts building blocks: ChartCard (legend + agent update notes), TimeChart, BarList, MonthSpendChart
+    ui/           shadcn/ui primitives (button, card, popover, dialog, toggle-group, badge, tooltip, sonner…)
+    common/       app building blocks: SideRail + SideNav (left column), Panel, FigureStrip + FiguresTable, BreakdownBars,
+                  ChipMenu / chipClass (filter chips), PillChoice, SegmentedControl, Definition (dotted label → meaning),
+                  StatusDot, AgentUpdates, DataTable, SectionCard
+    charts/       Recharts building blocks: ChartSwitch (tabs, range, legend), TimeChart, MonthSpendChart, Heatmap
   theme/          tokens.css (palette, semantic colours, chart colours), index.css (Tailwind + type scale), chartColors.ts
   lib/            cn(), dates, number formats
 ```
@@ -56,14 +58,24 @@ Rules of thumb:
 | --- | --- | --- |
 | Global filters | URL search params (TanStack Router) | *Share this view* copies a link that opens the same view; back/forward works |
 | Data from the backend | TanStack Query cache, in memory | Refresh invalidates it; nothing stored in the browser |
-| Open panels, toggles | Zustand, in memory | Lost on reload by design; saved preferences belong to the backend |
+| Selected area, Day/Week, chart tab, explorer selection | Zustand, in memory (`executiveStore`, `operationsStore`, `explorerStore`, `drillStore`) | Lost on reload by design; saved preferences belong to the backend |
 
 Nothing is written to localStorage, sessionStorage or IndexedDB.
+
+## Layout (v2)
+
+Every page has the same shape, taken from `AI_Agents_Performance_Overview_v2.html`:
+
+- **Header**: title, *Updated … ago*, Refresh, Share this view (dialog with the link), Export ▾; filter chips (Assistant, View by, period or Agent/Version/Compare with, *vs previous …*, **+ Filter** for person, place, type of question and result); counts on the right; underline page tabs.
+- **Left column**: one summary sentence, then a list of areas (dot = status, figure, status word, change or one-line description), then **Agent updates** for the period (always visible, so model changes are explained next to every chart).
+- **Panel**: the selected area only. Four headline figures (select a name to read its definition), one chart at a time (tabs when an area has several), *More figures* and breakdowns side by side, then any list.
+- Executive has five areas; Operations groups its eleven under Investigate / Health / Spend and use / Data and platform; the Conversation explorer lists conversations on the left and always has one selected.
 
 ## Colours and type
 
 - All colours are defined once in `src/theme/tokens.css`: palette → semantic tokens → Tailwind classes (`text-good`, `bg-note-bg`, `border-border`…).
-- Type sizes are tokens too: `text-page-title`, `text-section-title`, `text-card-title`, `text-kpi`, `text-body`, `text-small`, `text-caption`.
+- Palette is the v2 design: blue = on track / good change, orange = needs attention / bad change, amber ring = watch, violet = agent updates.
+- Type sizes are tokens too: `text-page-title`, `text-section-title`, `text-kpi`, `text-figure`, `text-lede`, `text-body`, `text-card-title`, `text-small`, `text-caption`, `text-overline`.
 - Charts take colours from `chartColors.ts`, which points at the same CSS variables.
 - `npm run check:colors` (part of `build`) fails if a hex/rgb/hsl colour appears outside `src/theme`.
 - Everything is rendered on the **Style guide** page: `/style-guide`.
@@ -96,7 +108,7 @@ All endpoints are under `/api/v1`, answer `{ data, meta: { dataVersion, dataThro
 | `GET /freshness` | `{ dataVersion, dataThrough, lastLoadedAt, status }` — checked every 5 minutes |
 | `GET /meta` | Filter options, releases (with notes), first/last date |
 | `GET /overview` | Questions, conversations, active users, failed — current and comparison |
-| `GET /executive/summary` | At-a-glance tiles with status and target, inputs for the summary sentence |
+| `GET /executive/summary` | Per area: figure, previous figure, status and target (cost also spent so far), plus inputs for the summary sentence |
 | `GET /executive/adoption?granularity&count` | Figures, use over time, tools, data areas |
 | `GET /executive/quality` | Figures, trust trend (daily under 21 days, weekly above), issues, targets, latest quality check |
 | `GET /executive/experience?granularity&questionType` | Figures, wait trend, waiting-time bands |
@@ -113,6 +125,7 @@ Operations › Issues:
 
 | Call | Returns |
 | --- | --- |
+| `GET /operations/summary` | Left column of Operations: questions, failed, waiting for review, and per area a figure, status and one line |
 | `GET /operations/issues` | Counts for the nine boxes + disruption summary |
 | `GET /operations/issues/{box}?search&cursor&limit&focusKind&focusValue&focusLo&focusHi` | One list, 50 rows at a time; search and drill-down focus applied on the server. Question text is null for roles that may not see content |
 
@@ -137,8 +150,8 @@ Conversation explorer (types in `src/models/explorer.ts`); each level loads only
 
 | Call | Returns |
 | --- | --- |
-| `GET /explorer/conversations?search&user&outcome&channel&tool&focusKind&focusValue&cursor&limit` | Conversations, newest first, 50 at a time. Search covers person, email, question text, conversation and trace IDs |
-| `GET /explorer/conversations/{id}` | Every question in the conversation, with outcome, wait, tool, feedback and trace IDs |
+| `GET /explorer/conversations?search&user&outcome&channel&tool&focusKind&focusValue&cursor&limit` | Conversations, newest first, 50 at a time, plus how many have a problem. Search covers person, email, question text, conversation and trace IDs |
+| `GET /explorer/conversations/{id}` | Every question in the conversation, with outcome, wait, tool, feedback, trust score, how the Cristal trace was matched and trace IDs |
 | `GET /explorer/turns/{turnId}/flow` | The end-to-end steps (Copilot + Cristal spans) with timings, inputs/outputs and attributes |
 
 Question, answer and step inputs/outputs come back null for roles that may not see content; the UI shows "Restricted".
@@ -151,4 +164,5 @@ Drill-downs: selecting a bar on "What went wrong", "Most common issues" or "How 
 2. Executive summary ✅
 3. Operations ✅
 4. Conversation explorer ✅
+4b. v2 layout (left column + one panel per area), branch `20251201/swapnil-kunjir/version2` ✅
 5. Real data source (backend endpoints + mapping)

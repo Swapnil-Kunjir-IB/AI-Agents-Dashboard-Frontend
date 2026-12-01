@@ -8,19 +8,21 @@ import { metricText, type Granularity, type HeatmapRows, type Metric, type OpsSe
 import { dashboardService } from '@/services/dashboardService';
 import { queryKeys } from '@/services/queryKeys';
 import { useOperationsStore } from '@/stores/operationsStore';
-import type { KpiItem } from '@/components/common';
+import type { FigureVM } from '@/components/common';
 import { useGlobalFilters } from '../useGlobalFilters';
 import { useSectionQuery } from '../useSectionQuery';
+import { rangeOf } from '../executive/shared';
 
 /** On Operations the line under a figure describes it; without a description it shows the comparison. */
-const opsKpi = (m: Metric, assistant: string, w: ResolvedWindow | null): KpiItem => {
+const opsKpi = (m: Metric, assistant: string, w: ResolvedWindow | null): FigureVM => {
   const t = metricText(m.key, assistant);
-  const c = m.note ? { text: m.note, trend: 'neutral' as const } : comparisonLine(m, w);
-  return { key: m.key, label: t.label, info: t.info, value: formatValue(m.value, m.unit, m.text), sub: c.text, trend: c.trend, badge: m.badge };
+  const c = m.note ? { text: m.note, short: m.note, trend: 'neutral' as const } : comparisonLine(m, w);
+  return { key: m.key, label: t.label, info: t.info, value: formatValue(m.value, m.unit, m.text), sub: c.short, title: c.text, trend: c.trend, badge: m.badge };
 };
 
 function useOpsSection<K extends OpsSectionName>(name: K, params: OpsSectionParams) {
   const { filters, window, options } = useGlobalFilters();
+  const chartIndex = useOperationsStore(s => s.chartTab[name] ?? 0), setChartTab = useOperationsStore(s => s.setChartTab);
   const q = useSectionQuery<OpsSections[K]>((v, query) => queryKeys.ops(v, name, query, params), query => dashboardService.getOpsSection(name, query, params));
   return {
     data: q.data,
@@ -29,6 +31,8 @@ function useOpsSection<K extends OpsSectionName>(name: K, params: OpsSectionPara
     retry: () => q.refetch(),
     kpis: ((q.data as { metrics?: Metric[] } | undefined)?.metrics ?? []).map(m => opsKpi(m, filters.assistant, window)),
     releases: options?.releases ?? [],
+    range: rangeOf(window),
+    chartIndex, onChartIndex: (i: number) => setChartTab(name, i),
   };
 }
 

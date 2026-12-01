@@ -1,53 +1,49 @@
 import { XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { DataTable, InfoTip, NoteBanner, SectionCard } from '@/components/common';
+import { DataTable, Panel } from '@/components/common';
 import { cn } from '@/lib/utils';
 import { useIssuesVM } from '@/viewmodels/operations/useIssuesVM';
 import { issueColumns } from './issueColumns';
 
-/** Operations › Issues: select a box to list its questions; View opens the conversation. */
+/** Operations › Issues: select a list to see its questions; View opens the conversation. */
 export function IssuesSection() {
   const vm = useIssuesVM();
+  const selected = vm.boxes.find(b => b.selected);
   return (
-    <SectionCard id="issues" title="Issues" question="What went wrong">
-      {vm.countsError && <p className="mb-3 text-small text-bad">{vm.countsError}</p>}
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(170px,1fr))]" role="group" aria-label="Issue lists">
-        {vm.boxes.map(b => (
-          <div key={b.key} className="relative">
+    <Panel title="Issues" question="What went wrong, and which questions need someone to look at them?" labelledBy="tab-issues">
+      {vm.countsError && <p className="text-small text-bad">{vm.countsError}</p>}
+      <div>
+        <div role="group" aria-label="Lists" className="grid border-y border-border-subtle [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]">
+          {vm.boxes.map(b => (
             <button
-              type="button" aria-pressed={b.selected} onClick={b.select}
-              className={cn('h-full min-h-[96px] w-full cursor-pointer rounded-md border-2 p-3 pr-9 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                b.selected ? 'border-ring bg-accent' : 'border-border-subtle bg-muted hover:border-input')}
+              key={b.key} type="button" aria-pressed={b.selected} onClick={b.select} title={b.info}
+              className={cn('-mt-px flex cursor-pointer flex-col gap-0.5 border-t-2 border-transparent py-3 pr-3 pl-2.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring',
+                b.selected && 'border-primary bg-accent')}
             >
-              <div className="text-small font-medium text-regular">{b.label}</div>
-              <div className="mt-1 text-kpi text-strong">{b.count}</div>
+              <span className="text-kpi tabular-nums text-strong">{b.count}</span>
+              <span className={cn('text-caption', b.selected ? 'font-semibold text-strong' : 'text-muted-foreground')}>{b.label}</span>
             </button>
-            <div className="absolute top-2.5 right-2.5"><InfoTip label={b.label}>{b.info}</InfoTip></div>
-          </div>
-        ))}
+          ))}
+        </div>
+        {selected && <p className="mt-3 text-caption text-muted-foreground">{selected.info}</p>}
       </div>
 
-      <div className="mt-4 rounded-md border border-border-subtle p-3.5">
-        {vm.focusNote && (
-          <NoteBanner className="mb-3 flex flex-wrap items-center gap-2.5">
-            <span>{vm.focusNote}</span>
-            <Button variant="outline" size="xs" onClick={vm.backToExecutive}>← Back to Executive summary</Button>
-            <Button variant="outline" size="xs" onClick={vm.clearFocus}>Clear<XIcon className="size-3" /></Button>
-          </NoteBanner>
-        )}
-        <div className="mb-2.5">
-          <h3 className="text-card-title text-strong">{vm.title}</h3>
-          <p className="text-caption text-muted-foreground">{vm.sub}</p>
+      {vm.focusNote && (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-md bg-note-bg px-3 py-2 text-small text-note">
+          <span>{vm.focusNote}</span>
+          <Button variant="outline" size="xs" onClick={vm.backToExecutive}>← Back to Executive summary</Button>
+          <Button variant="outline" size="xs" onClick={vm.clearFocus}>Clear<XIcon className="size-3" /></Button>
         </div>
-        {vm.error ? (
-          <div className="flex items-center gap-3 text-small text-bad">{vm.error}<Button variant="outline" size="xs" onClick={vm.retry}>Try again</Button></div>
-        ) : (
-          <DataTable
-            label={vm.title} columns={issueColumns(vm.box)} rows={vm.rows} onOpen={vm.open} loading={vm.loading}
-            emptyText={vm.emptyText} search={vm.search} paging={vm.paging}
-          />
-        )}
-      </div>
-    </SectionCard>
+      )}
+
+      {vm.error ? (
+        <div className="flex items-center gap-3 text-small text-bad">{vm.error}<Button variant="outline" size="xs" onClick={vm.retry}>Try again</Button></div>
+      ) : (
+        <DataTable
+          label={vm.title} heading={{ title: vm.title, sub: vm.sub }} columns={issueColumns(vm.box)} rows={vm.rows} onOpen={vm.open} loading={vm.loading}
+          emptyText={vm.emptyText} search={vm.search} paging={vm.paging}
+        />
+      )}
+    </Panel>
   );
 }

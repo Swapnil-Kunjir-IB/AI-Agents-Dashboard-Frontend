@@ -1,4 +1,4 @@
-import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ChartRow, ReleaseMarker } from '@/lib/chartData';
 import { chartColors, chartStyle } from '@/theme/chartColors';
 import { ChartTooltipBox } from './ChartTooltip';
@@ -7,7 +7,8 @@ export interface TimeSeriesDef {
   key: string;
   name: string;
   color: string;
-  kind: 'line' | 'dashed' | 'bar';
+  /** 'area' is a line with a light fill under it (the v2 look for single-series charts). */
+  kind: 'line' | 'area' | 'dashed' | 'bar';
   /** Bars with the same stackId are stacked. */
   stackId?: string;
 }
@@ -29,9 +30,15 @@ interface TimeChartProps {
 
 /** Line and/or bar chart over time, with optional target line, weekend shading and agent update markers. */
 export function TimeChart({
-  rows, series, yFormat, tooltip, yDomain = [0, 'auto'], allowDecimals = false, target, releases = [], shadeWeekends = false, height = 220,
+  rows, series, yFormat, tooltip, yDomain = [0, 'auto'], allowDecimals = false, target, releases = [], shadeWeekends = false, height = 200,
 }: TimeChartProps) {
-  const data = shadeWeekends ? rows.map(r => ({ ...r, __weekend: r.weekend ? 1 : 0 })) : rows;
+  // Weekend bands: one shaded area per run of Saturday–Sunday buckets, drawn under the series.
+  const weekends: { x1: string; x2: string }[] = [];
+  if (shadeWeekends) rows.forEach((r, i) => {
+    if (!r.weekend) return;
+    if (i > 0 && rows[i - 1].weekend) weekends[weekends.length - 1].x2 = r.x;
+    else weekends.push({ x1: r.x, x2: r.x });
+  });
   const ticks = rows.filter(r => r.showTick).map(r => r.x);
   const tickLabel = (x: string) => rows.find(r => r.x === x)?.tick ?? '';
   const lines = (row: ChartRow) =>
@@ -40,12 +47,11 @@ export function TimeChart({
   return (
     <div style={{ height }} className="w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: releases.length ? 22 : 8, right: 36, bottom: 0, left: 0 }} barCategoryGap={shadeWeekends ? 0 : '20%'}>
+        <ComposedChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }} barCategoryGap={shadeWeekends ? 0 : '20%'}>
           <CartesianGrid {...chartStyle.gridProps} />
-          <XAxis dataKey="x" ticks={ticks} tickFormatter={tickLabel} tick={chartStyle.axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval="preserveStart" minTickGap={14} />
+          {weekends.map(b => <ReferenceArea key={b.x1} yAxisId="v" x1={b.x1} x2={b.x2} fill={chartColors.weekend} fillOpacity={1} stroke="none" ifOverflow="extendDomain" />)}
+          <XAxis dataKey="x" scale={shadeWeekends ? 'band' : 'auto'} ticks={ticks} tickFormatter={tickLabel} tick={chartStyle.axisTick} tickLine={false} axisLine={{ stroke: chartColors.grid }} interval="preserveStart" minTickGap={14} />
           <YAxis yAxisId="v" domain={yDomain} allowDecimals={allowDecimals} tickFormatter={yFormat} tick={chartStyle.axisTick} tickLine={false} axisLine={false} width={48} />
-          {shadeWeekends && <YAxis yAxisId="bg" orientation="right" hide domain={[0, 1]} />}
-          {shadeWeekends && <Bar yAxisId="bg" dataKey="__weekend" fill={chartColors.weekend} isAnimationActive={false} legendType="none" tooltipType="none" />}
           <Tooltip
             cursor={{ stroke: chartColors.axis, strokeDasharray: '3 3' }}
             content={({ active, payload }) => {
@@ -60,15 +66,18 @@ export function TimeChart({
           {series.map(s =>
             s.kind === 'bar' ? (
               <Bar key={s.key} yAxisId="v" dataKey={s.key} name={s.name} stackId={s.stackId} fill={s.color} maxBarSize={28} isAnimationActive={false} />
+            ) : s.kind === 'area' ? (
+              <Area key={s.key} yAxisId="v" dataKey={s.key} name={s.name} type="linear" stroke={s.color} strokeWidth={2} fill={s.color} fillOpacity={0.08}
+                dot={false} activeDot={{ r: 4, stroke: chartColors.surface, strokeWidth: 2 }} connectNulls isAnimationActive={false} />
             ) : (
-              <Line key={s.key} yAxisId="v" dataKey={s.key} name={s.name} type="monotone" stroke={s.color} strokeWidth={2.5}
+              <Line key={s.key} yAxisId="v" dataKey={s.key} name={s.name} type="linear" stroke={s.color} strokeWidth={2}
                 strokeDasharray={s.kind === 'dashed' ? '6 4' : undefined} dot={false} activeDot={{ r: 4 }} connectNulls isAnimationActive={false} />
             ),
           )}
-          {/* Markers last so they sit on top of bars. */}
+          {/* Markers last so they sit on top of bars; labels inside the plot, top left of the line. */}
           {releases.map(r => (
-            <ReferenceLine key={r.label + r.x} yAxisId="v" x={r.x} stroke={chartColors.releaseMarker} strokeDasharray="2 3" strokeWidth={2}
-              label={{ value: r.label, position: 'top', fontSize: 11, fill: chartColors.releaseMarker }} />
+            <ReferenceLine key={r.label + r.x} yAxisId="v" x={r.x} stroke={chartColors.releaseMarker} strokeDasharray="3 3" strokeWidth={1}
+              label={{ value: r.label.replace('Copilot agent', 'Copilot'), position: 'insideTopLeft', fontSize: 11, fontWeight: 600, fill: chartColors.releaseText }} />
           ))}
         </ComposedChart>
       </ResponsiveContainer>

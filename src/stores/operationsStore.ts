@@ -1,8 +1,16 @@
 import { create } from 'zustand';
-import type { Granularity, HeatmapRows, IssueBox } from '@/models';
+import type { Granularity, HeatmapRows, IssueBox, OpsAreaId } from '@/models';
 
-/** Operations screen state: which Issues box is selected and what is typed in each list's search. In memory only. */
+export type { OpsAreaId };
+
+/** Operations screen state: the selected area, which Issues box is selected and what is typed in each list's search. In memory only. */
 interface OperationsState {
+  /** The area shown in the panel. */
+  selected: OpsAreaId;
+  setSelected: (id: OpsAreaId) => void;
+  /** Which chart each area shows when it has more than one. */
+  chartTab: Partial<Record<OpsAreaId, number>>;
+  setChartTab: (id: OpsAreaId, i: number) => void;
   issueBox: IssueBox;
   issueSearch: Partial<Record<IssueBox, string>>;
   setIssueBox: (b: IssueBox) => void;
@@ -17,6 +25,10 @@ interface OperationsState {
 }
 
 export const useOperationsStore = create<OperationsState>()(set => ({
+  selected: 'issues',
+  setSelected: id => set({ selected: id }),
+  chartTab: {},
+  setChartTab: (id, i) => set(s => ({ chartTab: { ...s.chartTab, [id]: i } })),
   issueBox: 'disruptions',
   issueSearch: {},
   setIssueBox: b => set({ issueBox: b }),

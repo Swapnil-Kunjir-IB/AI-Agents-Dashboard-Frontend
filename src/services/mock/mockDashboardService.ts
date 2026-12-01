@@ -10,6 +10,7 @@ import { execAdoption, execCost, execExperience, execQuality, execReliability, e
 import { issueCounts, issueList } from './operationsMock';
 import * as ops from './opsSectionsMock';
 import { isFail } from './rules';
+import { opsSummary } from './opsSummaryMock';
 import { SAMPLE_FIRST_DAY, SAMPLE_LAST_DAY, SAMPLE_PEOPLE, SAMPLE_RELEASES } from './sampleData';
 import { selectTurns } from './select';
 
@@ -19,7 +20,8 @@ const LATENCY_MS = 150;
 const FRESHNESS: Freshness = {
   dataVersion: 'sample-' + isoOf(SAMPLE_LAST_DAY) + 'T13:00Z',
   dataThrough: isoOf(SAMPLE_LAST_DAY) + 'T12:55:00Z',
-  lastLoadedAt: isoOf(SAMPLE_LAST_DAY) + 'T13:02:10Z',
+  /** Sample data looks like it was loaded 33 minutes before the page opened, as in the design. */
+  lastLoadedAt: new Date(Date.now() - 33 * 60000).toISOString(),
   status: 'ok',
 };
 
@@ -81,6 +83,7 @@ export const mockDashboardService: DashboardService = {
   getExecExperience: (q, p) => answer(() => execExperience(q, p)),
   getExecReliability: (q, p) => answer(() => execReliability(q, p)),
   getExecCost: (q, p) => answer(() => execCost(q, p)),
+  getOpsSummary: q => answer(() => opsSummary(q)),
   getIssueCounts: q => answer(() => issueCounts(q)),
   getIssueList: (q, box, p) => answer(() => issueList(q, box, p)),
   getOpsSection: (name, q, p) => answer(() => opsSection(name, q, p)),

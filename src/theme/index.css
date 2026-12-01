@@ -5,6 +5,7 @@
 /* Expose the tokens to Tailwind: bg-card, text-muted-foreground, text-good, bg-note-bg, text-kpi … */
 @theme inline {
   --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -23,6 +24,9 @@
   --color-destructive: var(--destructive);
   --color-border: var(--border);
   --color-border-subtle: var(--border-subtle);
+  --color-border-selected: var(--border-selected);
+  --color-hover: var(--hover);
+  --color-scrim: var(--scrim);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
@@ -33,10 +37,14 @@
   --color-link-hover: var(--link-hover);
   --color-good: var(--good);
   --color-good-bg: var(--good-bg);
+  --color-good-solid: var(--good-solid);
   --color-bad: var(--bad);
   --color-bad-bg: var(--bad-bg);
+  --color-bad-solid: var(--bad-solid);
   --color-warn: var(--warn);
   --color-warn-bg: var(--warn-bg);
+  --color-warn-solid: var(--warn-solid);
+  --color-neutral-solid: var(--neutral-solid);
   --color-note: var(--note);
   --color-note-bg: var(--note-bg);
   --color-note-accent: var(--note-accent);
@@ -56,28 +64,36 @@
   --shadow-menu: var(--shadow-menu);
 
   /* Type scale: use text-page-title, text-section-title … instead of raw sizes. */
-  --text-page-title: 1.5rem;
-  --text-page-title--line-height: 2rem;
-  --text-page-title--font-weight: 700;
-  --text-section-title: 1.125rem;
-  --text-section-title--line-height: 1.6rem;
+  --text-page-title: 1.125rem;
+  --text-page-title--line-height: 1.5rem;
+  --text-page-title--font-weight: 600;
+  --text-section-title: 1.25rem;
+  --text-section-title--line-height: 1.75rem;
   --text-section-title--font-weight: 600;
-  --text-card-title: 0.875rem;
+  --text-card-title: 0.8125rem;
   --text-card-title--line-height: 1.25rem;
   --text-card-title--font-weight: 600;
-  --text-kpi: 1.625rem;
+  --text-kpi: 1.5rem;
   --text-kpi--line-height: 2rem;
-  --text-kpi--font-weight: 700;
+  --text-kpi--font-weight: 600;
+  --text-figure: 1.25rem;
+  --text-figure--line-height: 1.75rem;
+  --text-figure--font-weight: 600;
+  --text-lede: 0.9375rem;
+  --text-lede--line-height: 1.5rem;
   --text-body: 0.875rem;
-  --text-body--line-height: 1.4rem;
+  --text-body--line-height: 1.45rem;
   --text-small: 0.8125rem;
   --text-small--line-height: 1.25rem;
   --text-caption: 0.75rem;
   --text-caption--line-height: 1.1rem;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--font-weight: 600;
 }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground font-sans antialiased; }
+  body { @apply bg-background text-body text-foreground font-sans antialiased; }
   a { @apply text-link hover:text-link-hover; }
 }

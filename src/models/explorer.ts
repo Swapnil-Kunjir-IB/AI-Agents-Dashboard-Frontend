@@ -42,6 +42,8 @@ export interface ConversationSummary {
 export interface ConversationList {
   rows: ConversationSummary[];
   total: number;
+  /** How many of `total` have at least one question that failed or took over a minute. */
+  withProblemTotal: number;
   nextCursor: string | null;
 }
 
@@ -60,6 +62,10 @@ export interface TurnSummary {
   waitSeconds: number;
   tool: string;
   feedback: 'up' | 'down' | null;
+  /** How the Cristal trace was matched to the Copilot call ('Session ID', 'Question text', 'Time window'); null when not called or not matched. */
+  traceMatch: string | null;
+  /** Trust score from the automatic checks, 0–1; null when not checked. */
+  trustScore: number | null;
 }
 
 export interface ConversationDetail {

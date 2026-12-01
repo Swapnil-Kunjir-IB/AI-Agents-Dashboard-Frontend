@@ -2,14 +2,14 @@ import { releaseMarkers, toChartRows, type ChartRow } from '@/lib/chartData';
 import { ERR_DEF, type BreakdownItem, type FailureCause, type Granularity } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { useExecutiveStore } from '@/stores/executiveStore';
-import { moreText, pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
+import { splitKpis, toKpi, useChartTab, useDrill, useExecContext, useExecQuery } from './shared';
 
 const PRIMARY = ['answeredShare', 'failed', 'endedAfterProblem'];
 
 export function useReliabilityVM() {
-  const { assistant, window: w, releases } = useExecContext();
-  const { full, setMode } = useSectionMode('reliability');
-  const granularity = useExecutiveStore(s => s.reliabilityBy), set = useExecutiveStore(s => s.set);
+  const { assistant, window: w, releases, range } = useExecContext();
+  const tab = useChartTab('reliability');
+  const granularity = useExecutiveStore(s => s.by), set = useExecutiveStore(s => s.set);
   const { data, isPending, error, refetch } = useExecQuery('reliability', { granularity }, dashboardService.getExecReliability);
   const drill = useDrill();
   const kpis = (data?.metrics ?? []).map(m => toKpi(m, assistant, w));
@@ -17,11 +17,13 @@ export function useReliabilityVM() {
 
   return {
     id: 'reliability' as const,
-    title: 'Answered without errors',
+    title: 'Reliability',
     question: 'Does every question get a response, without technical failures?',
-    full, setMode, loading: isPending, error: error ? 'Couldn’t load this section.' : '', retry: refetch,
-    granularity, setGranularity: (v: string) => set({ reliabilityBy: v as Granularity }),
-    kpis: pickKpis(kpis, PRIMARY, full),
+    ...tab, range,
+    onOpenOperations: () => drill.toOpsArea('failures'),
+    loading: isPending, error: error ? 'Couldn’t load this section.' : '', retry: refetch,
+    granularity, setGranularity: (v: string) => set({ by: v as Granularity }),
+    ...splitKpis(kpis, PRIMARY),
     rows: data ? toChartRows(data.answeredVsFailed) : [],
     releases: data ? releaseMarkers(data.answeredVsFailed, releases) : [],
     barsSub: `Questions ${granularity === 'week' ? 'per week' : 'per day'}`,
@@ -30,6 +32,5 @@ export function useReliabilityVM() {
     describeCause: (it: BreakdownItem) => ERR_DEF[it.label as FailureCause],
     causesLegend: causes.length ? 'Hover a cause to see what it means · select one to list those questions in Operations' : 'No failures in this period',
     openCause: (item: BreakdownItem) => drill.toOperations('failureCause', 'What went wrong', item),
-    moreText: moreText(full, kpis.length - PRIMARY.length, 1),
   };
 }

@@ -5,7 +5,7 @@
  */
 import type {
   AdoptionParams, AdoptionSection, ApiResponse, ConversationDetail, ConversationList, ConversationListParams, CostParams, CostSection, DashboardQuery, ExecSummary, ExperienceParams,
-  ExperienceSection, FilterOptions, Freshness, IssueBox, IssueCounts, IssueList, IssueListParams, OpsSectionName, OpsSectionParams,
+  ExperienceSection, FilterOptions, Freshness, IssueBox, IssueCounts, IssueList, IssueListParams, OpsSectionName, OpsSummary, OpsSectionParams,
   OpsSections, Overview, QualitySection, TurnFlow,
   ReliabilityParams, ReliabilitySection,
 } from '@/models';
@@ -22,6 +22,7 @@ export interface DashboardService {
   getExecExperience(q: DashboardQuery, p: ExperienceParams): Promise<ApiResponse<ExperienceSection>>;
   getExecReliability(q: DashboardQuery, p: ReliabilityParams): Promise<ApiResponse<ReliabilitySection>>;
   getExecCost(q: DashboardQuery, p: CostParams): Promise<ApiResponse<CostSection>>;
+  getOpsSummary(q: DashboardQuery): Promise<ApiResponse<OpsSummary>>;
   getIssueCounts(q: DashboardQuery): Promise<ApiResponse<IssueCounts>>;
   getIssueList(q: DashboardQuery, box: IssueBox, p: IssueListParams): Promise<ApiResponse<IssueList>>;
   getOpsSection<K extends OpsSectionName>(name: K, q: DashboardQuery, p: OpsSectionParams): Promise<ApiResponse<OpsSections[K]>>;
@@ -41,6 +42,7 @@ const httpDashboardService: DashboardService = {
   getExecExperience: (q, p) => apiGet(`${V1}/executive/experience`, { ...q, ...p }),
   getExecReliability: (q, p) => apiGet(`${V1}/executive/reliability`, { ...q, ...p }),
   getExecCost: (q, p) => apiGet(`${V1}/executive/cost`, { ...q, ...p }),
+  getOpsSummary: q => apiGet(`${V1}/operations/summary`, q),
   getIssueCounts: q => apiGet(`${V1}/operations/issues`, q),
   getIssueList: (q, box, p) => apiGet(`${V1}/operations/issues/${box}`, { ...q, ...p }),
   getOpsSection: (name, q, p) => apiGet(`${V1}/operations/${name}`, { ...q, ...p }),

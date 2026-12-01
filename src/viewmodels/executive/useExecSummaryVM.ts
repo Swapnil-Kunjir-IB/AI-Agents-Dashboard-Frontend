@@ -1,63 +1,65 @@
 import { formatValue } from '@/lib/metricFormat';
-import { fmtMoney, fmtPct, fmtWait } from '@/lib/format';
+import { fmtMoney, fmtPct } from '@/lib/format';
 import type { ExecSectionId, GlanceStatus, GlanceTile } from '@/models';
+import type { SideNavItemVM, Tone } from '@/components/common';
 import { dashboardService } from '@/services/dashboardService';
+import { useExecutiveStore } from '@/stores/executiveStore';
 import { useExecContext, useExecQuery } from './shared';
 
-const STATUS: Record<GlanceStatus, { label: string; variant: 'good' | 'warn' | 'bad' }> = {
-  on_track: { label: 'On track', variant: 'good' },
-  growing: { label: 'Growing', variant: 'good' },
-  watch: { label: 'Watch', variant: 'warn' },
-  slowing: { label: 'Slowing', variant: 'warn' },
-  attention: { label: 'Needs attention', variant: 'bad' },
+const STATUS: Record<GlanceStatus, { label: string; tone: Tone }> = {
+  on_track: { label: 'On track', tone: 'good' },
+  growing: { label: 'Growing', tone: 'good' },
+  watch: { label: 'Watch', tone: 'watch' },
+  slowing: { label: 'Slowing', tone: 'watch' },
+  attention: { label: 'Needs attention', tone: 'bad' },
+  unavailable: { label: 'Not connected yet', tone: 'neutral' },
 };
 
-const AREA: Record<ExecSectionId, { area: string; caption: string; info: (a: string, t: GlanceTile) => string }> = {
-  adoption: { area: 'Adoption', caption: 'active users', info: a => `People who asked ${a} at least one question in this period, compared with the period before.` },
-  quality: { area: 'Answer quality', caption: 'trust score', info: (_, t) => `One score for how far answers can be trusted, combining accuracy (40%), groundedness (40%) and completeness (20%). Target: ${fmtPct(t.target ?? 0.85)}.` },
-  experience: { area: 'User experience', caption: 'average wait', info: (_, t) => `Average time people wait for an answer. Target: under ${fmtWait(t.target ?? 45)}.` },
-  reliability: { area: 'Answered without errors', caption: 'got a response', info: (_, t) => `How many questions got a response without a technical failure. Target: ${fmtPct(t.target ?? 0.98)}.` },
-  cost: { area: 'Cost', caption: 'forecast for this month', info: (_, t) => `Expected total for this calendar month: what has been spent so far plus the recent daily rate for the days left. Budget: ${fmtMoney(t.target ?? 0)} a month.` },
+const NAME: Record<ExecSectionId, string> = {
+  adoption: 'Adoption', quality: 'Answer quality', experience: 'User experience', reliability: 'Reliability', cost: 'Cost',
 };
 
-/** One plain sentence per area for Going well / Needs attention. */
-const sentence = (t: GlanceTile): string => {
-  const v = formatValue(t.value, t.unit);
-  switch (t.section) {
-    case 'adoption': return `${v} active users` + (t.previous == null ? '' : t.value === t.previous ? ', same as the previous period' : `, ${(t.value ?? 0) > t.previous ? 'up' : 'down'} from ${t.previous}`) + (t.status === 'slowing' ? ' (down on the previous period)' : '');
-    case 'quality': return `Trust score ${v} against an ${fmtPct(t.target ?? 0.85)} target`;
-    case 'experience': return `Average wait ${v} (target under ${fmtWait(t.target ?? 45)})`;
-    case 'reliability': return `${v} of questions answered without errors (target ${fmtPct(t.target ?? 0.98)})`;
-    case 'cost': return `Forecast ${v} for the month against a ${fmtMoney(t.target ?? 0)} budget`;
+/** Lower is better only for waiting time. */
+const HIGHER_IS_BETTER: Record<ExecSectionId, boolean> = { adoption: true, quality: true, experience: false, reliability: true, cost: false };
+
+/** "▲ from 7" / "▼ from 41 sec" / "no change", coloured by whether the change is good. */
+function change(t: GlanceTile): Pick<SideNavItemVM, 'detail' | 'detailTone' | 'detailTitle'> {
+  if (t.section === 'cost') {
+    const share = t.spentSoFar != null && t.target ? t.spentSoFar / t.target : null;
+    return { detail: share == null ? '' : fmtPct(share) + ' of budget used', detailTone: 'neutral', detailTitle: t.spentSoFar != null ? 'Spent so far ' + fmtMoney(t.spentSoFar) : '' };
   }
-};
+  if (t.value == null || t.previous == null) return { detail: '', detailTone: 'neutral' };
+  const prev = formatValue(t.previous, t.unit), now = formatValue(t.value, t.unit);
+  if (prev === now) return { detail: 'no change', detailTone: 'neutral' };
+  const up = t.value > t.previous;
+  return { detail: (up ? '▲' : '▼') + ' from ' + prev, detailTone: up === HIGHER_IS_BETTER[t.section] ? 'good' : 'bad', detailTitle: 'Previous period: ' + prev };
+}
 
-/** Summary card: one sentence, Going well / Needs attention, at-a-glance tiles. */
+/** Left column of the Executive summary: one sentence and the five areas. */
 export function useExecSummaryVM() {
   const { assistant, window: w } = useExecContext();
+  const selected = useExecutiveStore(s => s.selected), set = useExecutiveStore(s => s.set);
   const { data, isPending, error, refetch } = useExecQuery('summary', undefined, q => dashboardService.getExecSummary(q));
-  const tiles = data?.tiles ?? [];
-  const isGood = (s: GlanceStatus) => s === 'on_track' || s === 'growing';
   const h = data?.headline;
 
   return {
     loading: isPending,
     error: error ? 'Couldn’t load the summary.' : '',
     retry: refetch,
-    headline: h && w
-      ? `Copilot answered ${h.answered} of ${h.questions} questions for ${h.people} people ${w.periodPhrase}. ${h.usedCompanyData} of them used ${assistant} to look up company data. Estimated cost: ${fmtMoney(h.spend)}.`
-      : '',
-    goingWell: tiles.filter(t => isGood(t.status)).map(sentence),
-    needsAttention: tiles.filter(t => !isGood(t.status)).map(sentence),
-    tiles: tiles.map(t => ({
+    /** Sentence parts; the view puts the key numbers in bold. */
+    headline: h && w ? {
+      answered: `${h.answered} of ${h.questions}`, people: `${h.people} people`, period: w.periodPhrase,
+      rest: `${h.usedCompanyData} of them used ${assistant} to look up company data. Estimated cost`, spend: fmtMoney(h.spend),
+    } : null,
+    selected,
+    select: (id: string) => set({ selected: id as ExecSectionId }),
+    items: (data?.tiles ?? []).map<SideNavItemVM>(t => ({
       id: t.section,
-      area: AREA[t.section].area,
+      name: NAME[t.section],
       value: formatValue(t.value, t.unit),
-      caption: AREA[t.section].caption,
-      info: AREA[t.section].info(assistant, t),
       status: STATUS[t.status].label,
-      variant: STATUS[t.status].variant,
-      href: '#' + t.section,
+      tone: STATUS[t.status].tone,
+      ...change(t),
     })),
   };
 }

@@ -1,28 +1,25 @@
 import { create } from 'zustand';
 import type { AdoptionCount, ExecSectionId, ExperienceQuestionType, Granularity } from '@/models';
 
-/** Executive summary screen state: summary/full detail per section and each section's own options. In memory only. */
+/** Executive summary screen state: the selected area and the areas' own options. In memory only. */
 interface ExecutiveState {
-  fullDetail: Partial<Record<ExecSectionId, boolean>>;
-  setFullDetail: (id: ExecSectionId, on: boolean) => void;
-
-  adoptionBy: Granularity;
+  selected: ExecSectionId;
+  /** Day | Week, shared by every area's chart. */
+  by: Granularity;
   adoptionCount: AdoptionCount;
   experienceType: ExperienceQuestionType;
-  experienceBy: Granularity;
-  reliabilityBy: Granularity;
-  costBy: Granularity;
-  set: (patch: Partial<Omit<ExecutiveState, 'set' | 'setFullDetail' | 'fullDetail'>>) => void;
+  /** Which chart each area shows when it has more than one (index). */
+  chartTab: Partial<Record<ExecSectionId, number>>;
+  set: (patch: Partial<Omit<ExecutiveState, 'set' | 'setChartTab'>>) => void;
+  setChartTab: (id: ExecSectionId, i: number) => void;
 }
 
 export const useExecutiveStore = create<ExecutiveState>()(set => ({
-  fullDetail: {},
-  setFullDetail: (id, on) => set(s => ({ fullDetail: { ...s.fullDetail, [id]: on } })),
-  adoptionBy: 'day',
+  selected: 'adoption',
+  by: 'day',
   adoptionCount: 'users',
   experienceType: 'all',
-  experienceBy: 'day',
-  reliabilityBy: 'day',
-  costBy: 'day',
+  chartTab: {},
   set: patch => set(patch),
+  setChartTab: (id, i) => set(s => ({ chartTab: { ...s.chartTab, [id]: i } })),
 }));

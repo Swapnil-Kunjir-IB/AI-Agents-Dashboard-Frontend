@@ -6,7 +6,7 @@ function ToggleGroup({ className, ...props }: React.ComponentProps<typeof Toggle
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
-      className={cn('inline-flex w-fit items-center overflow-hidden rounded-md border border-input', className)}
+      className={cn('inline-flex w-fit items-center gap-1 rounded-lg bg-muted p-[3px]', className)}
       {...props}
     />
   );
@@ -16,9 +16,9 @@ function ToggleGroupItem({ className, ...props }: React.ComponentProps<typeof To
     <ToggleGroupPrimitive.Item
       data-slot="toggle-group-item"
       className={cn(
-        'h-[34px] cursor-pointer bg-card px-3.5 text-small text-foreground outline-none',
-        'hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-        'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground',
+        'h-[30px] cursor-pointer whitespace-nowrap rounded-md bg-transparent px-3 text-small text-muted-foreground outline-none',
+        'hover:text-strong focus-visible:ring-2 focus-visible:ring-ring',
+        'data-[state=on]:bg-card data-[state=on]:font-semibold data-[state=on]:text-strong data-[state=on]:shadow-xs',
         className,
       )}
       {...props}

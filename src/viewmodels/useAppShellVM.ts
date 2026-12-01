@@ -11,6 +11,15 @@ export const PAGES = [
   { to: '/explorer', label: 'Conversation explorer' },
 ] as const;
 
+/** "33 min ago", "2 h ago", "just now". */
+const ago = (iso: string, now = Date.now()) => {
+  const min = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (min < 1) return 'just now';
+  if (min < 60) return min + ' min ago';
+  const h = Math.round(min / 60);
+  return h < 48 ? h + ' h ago' : Math.round(h / 24) + ' days ago';
+};
+
 const fmtUtc = (iso: string) => {
   const d = new Date(iso);
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) + ', ' +
@@ -23,12 +32,14 @@ export function useAppShellVM() {
   const overview = useOverview();
   const fetching = useIsFetching({ queryKey: ['dashboard'] }) > 0;
   const [checking, setChecking] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const f = freshness.data;
 
   return {
     pages: PAGES,
     usingSampleData,
-    dataLabel: f ? 'Data up to ' + fmtUtc(f.dataThrough) : '',
+    dataLabel: f ? 'Updated ' + ago(f.lastLoadedAt) : '',
+    dataTitle: f ? 'Data up to ' + fmtUtc(f.dataThrough) : '',
     delayed: f?.status === 'delayed',
     delayedLabel: f ? 'Data is late · last update ' + fmtUtc(f.lastLoadedAt) : '',
     refreshing: checking || fetching,
@@ -47,9 +58,13 @@ export function useAppShellVM() {
     downloadPdf: () => toast('Preparing PDF of this page…'),
     downloadCsv: () => toast(`Downloading ${overview.data?.current.questions ?? 0} rows as CSV…`),
     downloadSlide: () => toast('Preparing a one-slide summary…'),
-    share: async () => {
-      try { await navigator.clipboard.writeText(window.location.href); toast('Link to this view copied'); }
-      catch { toast('Copy this page’s address to share the view'); }
+    shareOpen, setShareOpen,
+    openShare: () => setShareOpen(true),
+    shareUrl: shareOpen ? window.location.href : '',
+    copyLink: async () => {
+      try { await navigator.clipboard.writeText(window.location.href); toast('Link copied'); }
+      catch { toast('Select the link and copy it'); return; }
+      setShareOpen(false);
     },
   };
 }

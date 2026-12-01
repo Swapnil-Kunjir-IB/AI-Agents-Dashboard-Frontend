@@ -74,7 +74,7 @@ export function execSummary(q: DashboardQuery): ExecSummary {
         status: ts != null && minCheck < 0.75 && ts >= 0.75 ? 'watch' : st((ts ?? 0) >= 0.85, (ts ?? 0) >= 0.75) },
       { section: 'experience', unit: 'seconds', value: avgWait, previous: prev?.rows.length ? avg(prev.rows.map(r => r.wait)) : null, target: 45, status: st(avgWait <= 45, avgWait <= 60) },
       { section: 'reliability', unit: 'pct', value: succ, previous: prev ? successShare(prev.rows) : null, target: 0.98, status: st(succ >= 0.98, succ >= 0.9) },
-      { section: 'cost', unit: 'usd', value: m.forecast, previous: null, target: COST.monthlyBudget, status: st(m.forecast <= COST.monthlyBudget, m.forecast <= COST.monthlyBudget * 1.1) },
+      { section: 'cost', unit: 'usd', value: m.forecast, previous: null, target: COST.monthlyBudget, spentSoFar: m.spent, status: st(m.forecast <= COST.monthlyBudget, m.forecast <= COST.monthlyBudget * 1.1) },
     ],
     headline: { answered: f.filter(r => r.ok).length, questions: f.length, people: users, usedCompanyData: f.filter(r => r.type === 'C').length, spend: spendOf(f, cur.days) },
   };
