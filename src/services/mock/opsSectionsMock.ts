@@ -9,7 +9,7 @@ import {
 } from '@/models';
 import { breakdown, buckets, metric, series, share, windows, type Win } from './helpers';
 import { isoAtMinutes, minutesOf } from './incidents';
-import { COST, copilotCost, cristalCost, isDenied, isFail, reasonOf, spendOf, trustOf } from './rules';
+import { COST, copilotCost, copilotCredits, cristalCost, isDenied, isFail, reasonOf, spendOf, trustOf } from './rules';
 import { SAMPLE_CATALOG, SAMPLE_FIRST_DAY, SAMPLE_LAST_DAY, SAMPLE_RELEASES, sampleTurns } from './sampleData';
 import { selectTurns } from './select';
 import { TABLE_BY_AREA, failedStepOf, noTrace, spansOf, timeSplit } from './spans';
@@ -190,7 +190,7 @@ export function opsConsumption(q: DashboardQuery, g: Granularity): ConsumptionSe
     metrics: [
       note(metric('copilotModelCalls', 'decimal', 'none', avg(f.map(r => count(r, 'Copilot', 'LLM'))), null), 'Planning and final reply'),
       text('copilotToolCalls', avg(f.map(r => count(r, 'Copilot', 'Tool'))).toFixed(2), 'Cristal, Work IQ, PowerPoint, Word'),
-      note(metric('copilotBilledMessages', 'count', 'none', Math.round(f.reduce((a, r) => a + copilotCost(r), 0) / COST.copilotMessage), null, { badge: 'Needs Copilot Studio billing' }), 'Copilot Studio billing units'),
+      note(metric('copilotCredits', 'count', 'none', Math.round(f.reduce((a, r) => a + copilotCredits(r), 0)), null), '$' + (f.reduce((a, r) => a + copilotCost(r), 0)).toFixed(2) + ' at $' + COST.usdPerCredit + ' a credit'),
       note(metric('cristalModelCalls', 'decimal', 'none', avg(okc.map(r => count(r, 'Cristal', 'LLM'))), null), 'Inside Cristal'),
       note(metric('cristalToolCalls', 'decimal', 'none', avg(okc.map(r => count(r, 'Cristal', 'Tool', 4))), null), 'Table lookups and SQL runs'),
       note(metric('cristalTokens', 'tokens', 'none', avg(okc.map(r => r.steps * 1150)), null), 'Input and output'),

@@ -3,7 +3,6 @@ import { useIsFetching } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { usingSampleData } from '@/services/dashboardService';
 import { useFreshness } from './useFreshness';
-import { useOverview } from './useOverview';
 
 export const PAGES = [
   { to: '/executive', label: 'Executive summary' },
@@ -20,7 +19,6 @@ const fmtUtc = (iso: string) => {
 /** Header: data freshness, refresh, download, share. */
 export function useAppShellVM() {
   const freshness = useFreshness();
-  const overview = useOverview();
   const fetching = useIsFetching({ queryKey: ['dashboard'] }) > 0;
   const [checking, setChecking] = useState(false);
   const f = freshness.data;
@@ -43,13 +41,8 @@ export function useAppShellVM() {
       else if (after === before) toast('Already up to date · ' + (res.data ? 'data up to ' + fmtUtc(res.data.dataThrough) : ''));
       else toast('New data loaded');
     },
-    // Downloads are produced by the backend; these confirm the request until those endpoints exist.
-    downloadPdf: () => toast('Preparing PDF of this page…'),
-    downloadCsv: () => toast(`Downloading ${overview.data?.current.questions ?? 0} rows as CSV…`),
-    downloadSlide: () => toast('Preparing a one-slide summary…'),
-    share: async () => {
-      try { await navigator.clipboard.writeText(window.location.href); toast('Link to this view copied'); }
-      catch { toast('Copy this page’s address to share the view'); }
-    },
+    // Download and Share this view aren't built yet: the buttons carry a TBD flag and say so when selected.
+    download: () => toast('Download isn’t available yet'),
+    share: () => toast('Share this view isn’t available yet'),
   };
 }

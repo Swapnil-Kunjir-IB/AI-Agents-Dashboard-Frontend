@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 import { dayFromIso, dayLabel } from '@/lib/dates';
-import { defaultCustomRange, FILTER_LABELS, releasesOf, type Filters, type Period } from '@/models';
+import { defaultCustomRange, FILTER_LABELS, releasesOf, VERSION_VIEW_ENABLED, type Filters, type Period } from '@/models';
 import { useUiStore } from '@/stores/uiStore';
 import { useGlobalFilters } from './useGlobalFilters';
 import { useOverview } from './useOverview';
@@ -41,6 +41,8 @@ export function useFilterBarVM() {
       else setFilters({ assistant: v });
     },
 
+    /** Whether the Dates | Versions switch is shown (off until release data exists). */
+    canViewByVersion: VERSION_VIEW_ENABLED,
     setView: (v: Filters['view']) => setFilters({ view: v }),
 
     periodOptions: toOptions(FILTER_LABELS.period),

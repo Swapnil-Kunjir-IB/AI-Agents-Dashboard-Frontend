@@ -2,7 +2,7 @@ import { releaseMarkers, toChartRows, type ChartRow } from '@/lib/chartData';
 import { ERR_DEF, type BreakdownItem, type FailureCause, type Granularity } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { useExecutiveStore } from '@/stores/executiveStore';
-import { moreText, pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
+import { pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
 
 const PRIMARY = ['answeredShare', 'failed', 'endedAfterProblem'];
 
@@ -31,6 +31,5 @@ export function useReliabilityVM() {
     causesLegend: causes.length ? 'Hover a cause to see what it means · select one to list those questions in Operations' : 'No failures in this period',
     openCause: (item: BreakdownItem) => drill.toOperations('failureCause', 'What went wrong', item),
     opsLink: { label: 'See failed questions in Operations', open: () => drill.toIssues('failed') },
-    moreText: moreText(full, kpis.length - PRIMARY.length, 1),
   };
 }

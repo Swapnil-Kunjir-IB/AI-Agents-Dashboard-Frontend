@@ -12,7 +12,7 @@ export interface KpiVM { key: string; label: string; value: string; info: string
 
 export const toKpi = (m: Metric, assistant: string, w: ResolvedWindow | null): KpiVM => {
   const t = metricText(m.key, assistant), c = comparisonLine(m, w);
-  return { key: m.key, label: t.label, info: t.info, value: formatValue(m.value, m.unit), sub: c.text, trend: c.trend };
+  return { key: m.key, label: t.label, info: t.info, value: m.text ?? formatValue(m.value, m.unit), sub: c.text, trend: c.trend };
 };
 
 /** Fetch one executive section; its own options are part of the cache key. */
@@ -25,16 +25,6 @@ export function useSectionMode(id: ExecSectionId) {
   const full = useExecutiveStore(s => !!s.fullDetail[id]);
   const setFullDetail = useExecutiveStore(s => s.setFullDetail);
   return { full, setMode: (m: 'summary' | 'full') => setFullDetail(id, m === 'full') };
-}
-
-/** "Full detail adds 5 more figures, 2 more charts." */
-export function moreText(full: boolean, extraFigures: number, extraCharts: number, extra?: string) {
-  if (full) return 'Showing full detail. Individual questions are on the Operations page.';
-  const bits: string[] = [];
-  if (extraFigures) bits.push(`${extraFigures} more figure${extraFigures > 1 ? 's' : ''}`);
-  if (extraCharts) bits.push(`${extraCharts} more chart${extraCharts > 1 ? 's' : ''}`);
-  if (extra) bits.push(extra);
-  return 'Full detail adds ' + bits.join(', ') + '.';
 }
 
 /** Primary figures in summary mode, all figures in full detail, in the order given. */

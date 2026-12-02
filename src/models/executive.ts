@@ -11,8 +11,8 @@
 import type { BreakdownItem, Granularity, Metric, MetricUnit, TimeSeries } from './api';
 
 export type ExecSectionId = 'adoption' | 'quality' | 'experience' | 'reliability' | 'cost';
-/** 'unavailable' = the area's data source isn't connected yet (shown without a status judgement). */
-export type GlanceStatus = 'on_track' | 'watch' | 'attention' | 'growing' | 'slowing' | 'unavailable';
+/** 'unavailable' = the area's data source isn't connected yet; 'none' = no target to judge against (cost incurred). */
+export type GlanceStatus = 'on_track' | 'watch' | 'attention' | 'growing' | 'slowing' | 'unavailable' | 'none';
 
 export interface GlanceTile {
   section: ExecSectionId;
@@ -24,10 +24,26 @@ export interface GlanceTile {
   target: number | null;
 }
 
+/** Concrete problems in the period, for Needs attention. */
+export interface SummaryProblems {
+  failed: number;
+  /** Questions the failures are out of (blocked access left out). */
+  counted: number;
+  topCause: string | null;
+  slow: number;
+  slowSeconds: number;
+  denied: number;
+  /** Answers flagged by quality checks or a thumbs-down; null until those sources are connected. */
+  flagged: number | null;
+}
+
 export interface ExecSummary {
   tiles: GlanceTile[];
-  /** Inputs for the one-sentence summary. */
+  /** Kept by the backend for older screens; the Summary no longer shows a sentence. */
   headline: { answered: number; questions: number; people: number; usedCompanyData: number; spend: number };
+  /** Figures other than the five tiles, with previous values: improved ones go to Going well, worse ones to Needs attention. */
+  changes: Metric[];
+  problems: SummaryProblems;
 }
 
 // ---------- sections ----------
@@ -35,7 +51,7 @@ export interface ExecSummary {
 export type AdoptionCount = 'users' | 'conversations' | 'questions';
 export interface AdoptionParams { granularity: Granularity; count: AdoptionCount }
 export interface AdoptionSection {
-  metrics: Metric[]; // activeUsers, regularUsers, regularShare, returningShare, newUsers, conversations, questions, companyDataShare
+  metrics: Metric[]; // dau, mau, stickiness, newUsers, conversations, questions, companyDataShare
   /** values.count = the chosen count per bucket. */
   useOverTime: TimeSeries;
   tools: BreakdownItem[];
@@ -72,28 +88,17 @@ export interface ExperienceSection {
 
 export interface ReliabilityParams { granularity: Granularity }
 export interface ReliabilitySection {
-  metrics: Metric[]; // answeredShare, failed, endedAfterProblem, peopleAffected, outageDays, accessDenied, disruptions, cristalFailures
+  metrics: Metric[]; // answeredShare, failed (text: "N / M"), endedAfterProblem, peopleAffected, accessDenied, cristalFailures
   /** values: answered, failed. */
   answeredVsFailed: TimeSeries;
   causes: BreakdownItem[];
 }
 
 export interface CostParams { granularity: Granularity }
-export interface MonthSpend {
-  /** First day of the current calendar month, ISO. */
-  month: string;
-  daysInMonth: number;
-  /** Day of month the actuals run to. */
-  throughDay: number;
-  /** Spend per day of month, index 0 = day 1, up to throughDay. */
-  daily: number[];
-  /** Recent average daily spend used for the forecast. */
-  forecastDaily: number;
-  budget: number;
-}
 export interface CostSection {
-  metrics: Metric[]; // costPerQuestion, costPerUser, cristalShare, wastedSpend, periodSpend
-  month: MonthSpend;
+  metrics: Metric[]; // costPerQuestion, costPerUser, cristalShare, wastedSpend, periodSpend (cost incurred)
+  /** values.cost: cost incurred per day or week in the selected period. No forecast or budget. */
+  costIncurred: TimeSeries;
   byService: BreakdownItem[];
   /** values.costPerQuestion */
   costPerQuestion: TimeSeries;

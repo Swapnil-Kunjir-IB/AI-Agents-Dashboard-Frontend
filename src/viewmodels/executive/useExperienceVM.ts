@@ -3,7 +3,7 @@ import { fmtWait } from '@/lib/format';
 import type { BreakdownItem, ExperienceQuestionType, Granularity } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { useExecutiveStore } from '@/stores/executiveStore';
-import { moreText, pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
+import { pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
 
 const PRIMARY = ['avgWait', 'slowShare', 'positiveFeedback'];
 const TYPE_TEXT: Record<ExperienceQuestionType, string> = { all: 'all questions', C: 'questions using company data', G: 'general questions' };
@@ -32,6 +32,5 @@ export function useExperienceVM() {
     bands: data?.waitBands ?? [],
     openBand: (item: BreakdownItem) => drill.toOperations('waitBand', 'How long people wait', item),
     opsLink: { label: 'See slow answers in Operations', open: () => drill.toIssues('slow') },
-    moreText: moreText(full, kpis.length - PRIMARY.length, 1),
   };
 }

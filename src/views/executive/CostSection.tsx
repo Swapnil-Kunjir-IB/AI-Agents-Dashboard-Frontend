@@ -1,6 +1,5 @@
 import { BarList } from '@/components/charts/BarList';
 import { ChartCard } from '@/components/charts/ChartCard';
-import { MonthSpendChart } from '@/components/charts/MonthSpendChart';
 import { TimeChart } from '@/components/charts/TimeChart';
 import { FilterSelect } from '@/components/common';
 import { fmtMoney } from '@/lib/format';
@@ -14,15 +13,13 @@ export function CostSection() {
   return (
     <ExecSectionFrame
       {...vm}
-      controls={vm.full ? <FilterSelect className="w-32" label="Show by" value={vm.granularity} options={GRANULARITY_OPTIONS} onChange={vm.setGranularity} /> : null}
+      controls={<FilterSelect className="w-32" label="Show by" value={vm.granularity} options={GRANULARITY_OPTIONS} onChange={vm.setGranularity} />}
     >
-      {vm.month && (
-        <ChartCard title="This month’s spend" sub={vm.monthSub}
-          keys={[{ label: 'Spent so far', kind: 'box', color: chartColors.cristal }, { label: 'Forecast', kind: 'dashed', color: chartColors.cristal },
-            { label: 'Monthly budget', kind: 'dashed', color: chartColors.budget }]}>
-          <MonthSpendChart month={vm.month} monthLabel={vm.monthLabel} />
-        </ChartCard>
-      )}
+      <ChartCard title="Cost incurred" sub="Copilot and Cristal together, in the selected period" releases={vm.costReleases}
+        keys={[{ label: 'Cost incurred', kind: 'box', color: chartColors.cristal }]}>
+        <TimeChart rows={vm.costRows} releases={vm.costReleases} tooltip={vm.costTooltip} allowDecimals yFormat={v => '$' + v.toFixed(2)}
+          series={[{ key: 'cost', name: 'Cost incurred', color: chartColors.cristal, kind: 'bar' }]} />
+      </ChartCard>
       {vm.full && (
         <ChartCard title="Cost by service" sub="Selected period · hover Cristal for its breakdown" legend="Work IQ, PowerPoint and Word agents are included in the Copilot cost">
           <BarList items={vm.byService} format={fmtMoney} describe={it => it.detail} />

@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { FilterChip, FilterSelect, NoteBanner, PageContainer, SegmentedControl } from '@/components/common';
 import { useFilterBarVM } from '@/viewmodels/useFilterBarVM';
 
-/** Filters shared by all pages: Assistant · View by · Period or Agent/Version/Compare · More filters. */
+/** Filters shared by all pages: Assistant · (View by, when versions are on) · Period or Agent/Version/Compare · More filters. */
 export function GlobalFilterBar() {
   const vm = useFilterBarVM();
 
@@ -18,8 +18,10 @@ export function GlobalFilterBar() {
           <>
             <div className="flex flex-wrap items-end gap-2.5">
               <FilterSelect className="w-full sm:w-64" label="Assistant" value={vm.filters.assistant} options={vm.assistantOptions} onChange={vm.setAssistant} />
-              <SegmentedControl label="View by" value={vm.filters.view} onChange={vm.setView}
-                options={[{ value: 'dates', label: 'Dates' }, { value: 'versions', label: 'Versions' }]} />
+              {vm.canViewByVersion && (
+                <SegmentedControl label="View by" value={vm.filters.view} onChange={vm.setView}
+                  options={[{ value: 'dates', label: 'Dates' }, { value: 'versions', label: 'Versions' }]} />
+              )}
 
               {vm.window?.isVersions ? (
                 <>

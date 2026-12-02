@@ -2,7 +2,7 @@
  * Sample answers for the Executive summary endpoints, computed the way the backend will compute them
  * from the summary tables. Mirrors the wireframe so numbers match. Delete once the backend is live.
  */
-import { dateOf, dayFromIso, dayOf, isoOf, lastOfMonth } from '@/lib/dates';
+import { isoOf } from '@/lib/dates';
 import { avg } from '@/lib/format';
 import {
   ERR, THRESHOLDS,
@@ -12,7 +12,6 @@ import {
 } from '@/models';
 import { COST, copilotCost, cristalCost, isDenied, isFail, reasonOf, spendOf, toolOf, trustOf } from './rules';
 import { both, breakdown, metric, series, share, windows, type Win } from './helpers';
-import { disruptionsIn } from './incidents';
 import { sampleTurns } from './sampleData';
 import { selectTurns } from './select';
 
@@ -27,30 +26,21 @@ const ratedOf = (rows: Turn[]) => rows.filter(r => r.happy != null);
 const successShare = (rows: Turn[]) => { const d = rows.filter(isDenied).length; return share(rows.length - d - rows.filter(isFail).length, rows.length - d); };
 const recovered = (r: Turn) => r.type === 'C' && r.ok && r.id % 11 === 0;
 
-function regularUsers(w: Win) {
-  if (w.days < 7) return null;
-  const days: Record<string, Set<number>> = {};
-  w.rows.forEach(r => (days[r.person] ??= new Set()).add(r.day));
-  const weeks = Math.max(1, w.days / 7);
-  return Object.values(days).filter(s => s.size / weeks >= THRESHOLDS.regularDaysPerWeek).length;
+/** DAU: average people per day across the window. */
+function dauOf(w: Win) {
+  const days: Record<number, Set<string>> = {};
+  w.rows.forEach(r => (days[r.day] ??= new Set()).add(r.person));
+  return w.days ? Object.values(days).reduce((x, s) => x + s.size, 0) / w.days : null;
 }
+/** MAU: people in the 30 days up to the window's last day. */
+const mauOf = (q: DashboardQuery, w: Win) => people(selectTurns(q, isoOf(w.to - 29), isoOf(w.to))).size;
+const stickinessOf = (q: DashboardQuery, w: Win) => { const d = dauOf(w); return d == null ? null : share(d, mauOf(q, w)); };
+const newUsersOf = (w: Win) => Array.from(people(w.rows)).filter(x => FIRST_DAY[x] >= w.from && FIRST_DAY[x] <= w.to).length;
 
 function endedAfterProblem(rows: Turn[]) {
   const last: Record<string, { k: number; r: Turn }> = {};
   rows.forEach(r => { const k = r.day * 10000 + Number(r.time.replace(':', '')); if (!last[r.conv] || k >= last[r.conv].k) last[r.conv] = { k, r }; });
   return Object.values(last).filter(x => isFail(x.r) || x.r.wait > 90).length;
-}
-
-/** Calendar month of the last day in the data: spend per day, recent rate, forecast. */
-function monthSpend(q: DashboardQuery) {
-  const through = dayFromIso(q.to)!;
-  const d = dateOf(through), first = dayOf(new Date(d.getFullYear(), d.getMonth(), 1)), last = lastOfMonth(through);
-  const rows = selectTurns(q, isoOf(first), isoOf(through));
-  const daily: number[] = [];
-  for (let x = first; x <= through; x++) daily.push(spendOf(rows.filter(r => r.day === x), 1));
-  const forecastDaily = avg(daily.slice(-7));
-  const spent = daily.reduce((a, b) => a + b, 0);
-  return { first, through, last, daily, forecastDaily, spent, forecast: spent + forecastDaily * (last - through) };
 }
 
 // ---------- endpoints ----------
@@ -63,8 +53,10 @@ export function execSummary(q: DashboardQuery): ExecSummary {
   const minCheck = scored.length ? Math.min(avg(scored.map(r => r.corr!)), avg(scored.map(r => r.comp!)), avg(scored.map(r => r.grnd!))) : 1;
   const avgWait = f.length ? avg(f.map(r => r.wait)) : 0;
   const succ = successShare(f) ?? 0;
-  const m = monthSpend(q);
-  const users = people(f).size, prevUsers = prev ? people(prev.rows).size : null;
+  const users = mauOf(q, cur), prevUsers = prev && prev.rows.length ? mauOf(q, prev) : null;
+  const slow = THRESHOLDS.slowSeconds, failedRows = f.filter(isFail);
+  const causes: Record<string, number> = {}; failedRows.forEach(r => { causes[r.err] = (causes[r.err] ?? 0) + 1; });
+  const spendW = (w: Win) => spendOf(w.rows, w.days);
   const prevScored = prev ? scoredOf(prev.rows) : [];
 
   return {
@@ -74,28 +66,42 @@ export function execSummary(q: DashboardQuery): ExecSummary {
         status: ts != null && minCheck < 0.75 && ts >= 0.75 ? 'watch' : st((ts ?? 0) >= 0.85, (ts ?? 0) >= 0.75) },
       { section: 'experience', unit: 'seconds', value: avgWait, previous: prev?.rows.length ? avg(prev.rows.map(r => r.wait)) : null, target: 45, status: st(avgWait <= 45, avgWait <= 60) },
       { section: 'reliability', unit: 'pct', value: succ, previous: prev ? successShare(prev.rows) : null, target: 0.98, status: st(succ >= 0.98, succ >= 0.9) },
-      { section: 'cost', unit: 'usd', value: m.forecast, previous: null, target: COST.monthlyBudget, status: st(m.forecast <= COST.monthlyBudget, m.forecast <= COST.monthlyBudget * 1.1) },
+      { section: 'cost', unit: 'usd', value: spendOf(f, cur.days), previous: prev ? spendOf(prev.rows, prev.days) : null, target: null, status: 'none' },
     ],
-    headline: { answered: f.filter(r => r.ok).length, questions: f.length, people: users, usedCompanyData: f.filter(r => r.type === 'C').length, spend: spendOf(f, cur.days) },
+    headline: { answered: f.filter(r => r.ok).length, questions: f.length, people: people(f).size, usedCompanyData: f.filter(r => r.type === 'C').length, spend: spendOf(f, cur.days) },
+    changes: [
+      metric('newUsers', 'count', 'up', ...both(cur, prev, newUsersOf)),
+      metric('dau', 'decimal', 'up', ...both(cur, prev, dauOf)),
+      metric('stickiness', 'pct', 'up', ...both(cur, prev, w => stickinessOf(q, w))),
+      metric('questions', 'count', 'up', ...both(cur, prev, w => w.rows.length), { scalable: true }),
+      metric('conversations', 'count', 'up', ...both(cur, prev, w => new Set(w.rows.map(r => r.conv)).size)),
+      metric('slowShare', 'pct', 'down', ...both(cur, prev, w => share(w.rows.filter(r => r.wait > slow).length, w.rows.length))),
+      metric('failed', 'count', 'down', ...both(cur, prev, w => w.rows.filter(isFail).length), { scalable: true }),
+      metric('endedAfterProblem', 'count', 'down', ...both(cur, prev, w => endedAfterProblem(w.rows))),
+      metric('costPerQuestion', 'usd', 'down', ...both(cur, prev, w => share(spendW(w), w.rows.length))),
+    ],
+    problems: {
+      failed: failedRows.length,
+      counted: f.filter(r => !isDenied(r)).length,
+      topCause: Object.entries(causes).sort((x, y) => y[1] - x[1])[0]?.[0] ?? null,
+      slow: f.filter(r => r.wait > slow).length,
+      slowSeconds: slow,
+      denied: f.filter(isDenied).length,
+      flagged: null,
+    },
   };
 }
 
 export function execAdoption(q: DashboardQuery, p: AdoptionParams): AdoptionSection {
   const { cur, prev } = windows(q);
-  const newUsers = (w: Win) => Array.from(people(w.rows)).filter(x => FIRST_DAY[x] >= w.from && FIRST_DAY[x] <= w.to).length;
-  const returning = (w: Win) => { const d: Record<string, Set<number>> = {}; w.rows.forEach(r => (d[r.person] ??= new Set()).add(r.day)); return share(Object.values(d).filter(s => s.size > 1).length, people(w.rows).size); };
-  const reg = both(cur, prev, regularUsers);
-  const regShare = both(cur, prev, w => { const r = regularUsers(w); return r == null ? null : share(r, people(w.rows).size); });
-  const short = cur.days < 7 ? { unavailableReason: 'Needs at least 7 days of data' } : {};
   const count = (rows: Turn[]) => (p.count === 'users' ? people(rows).size : p.count === 'questions' ? rows.length : new Set(rows.map(r => r.conv)).size);
 
   return {
     metrics: [
-      metric('activeUsers', 'count', 'up', ...both(cur, prev, w => people(w.rows).size)),
-      metric('regularUsers', 'count', 'up', reg[0], reg[1], { scalable: true, ...short }),
-      metric('regularShare', 'pct', 'up', regShare[0], regShare[1], short),
-      metric('returningShare', 'pct', 'up', ...both(cur, prev, returning)),
-      metric('newUsers', 'count', 'up', ...both(cur, prev, newUsers)),
+      metric('dau', 'decimal', 'up', ...both(cur, prev, dauOf)),
+      metric('mau', 'count', 'up', ...both(cur, prev, w => mauOf(q, w))),
+      metric('stickiness', 'pct', 'up', ...both(cur, prev, w => stickinessOf(q, w))),
+      metric('newUsers', 'count', 'up', ...both(cur, prev, newUsersOf)),
       metric('conversations', 'count', 'up', ...both(cur, prev, w => new Set(w.rows.map(r => r.conv)).size), { scalable: true }),
       metric('questions', 'count', 'up', ...both(cur, prev, w => w.rows.length), { scalable: true }),
       metric('companyDataShare', 'pct', 'none', ...both(cur, prev, w => share(w.rows.filter(r => r.type === 'C').length, w.rows.length))),
@@ -156,19 +162,15 @@ export function execExperience(q: DashboardQuery, p: ExperienceParams): Experien
 export function execReliability(q: DashboardQuery, p: ReliabilityParams): ReliabilitySection {
   const { cur, prev } = windows(q);
   const failed = (w: Win) => w.rows.filter(isFail);
-  const disrupt = disruptionsIn(cur.rows);
   const cristalFail = (w: Win) => failed(w).filter(r => r.type === 'C' && ([ERR.CRISTAL, ERR.DOWN, ERR.TIMEOUT] as string[]).includes(r.err)).length;
 
   return {
     metrics: [
       metric('answeredShare', 'pct', 'up', ...both(cur, prev, w => successShare(w.rows))),
-      metric('failed', 'count', 'down', ...both(cur, prev, w => failed(w).length), { scalable: true }),
+      metric('failed', 'count', 'down', ...both(cur, prev, w => failed(w).length), { scalable: true, text: `${failed(cur).length} / ${cur.rows.filter(r => !isDenied(r)).length}` }),
       metric('endedAfterProblem', 'count', 'down', ...both(cur, prev, w => endedAfterProblem(w.rows)), { scalable: true }),
       metric('peopleAffected', 'count', 'down', ...both(cur, prev, w => people(failed(w)).size)),
-      metric('outageDays', 'count', 'down', ...both(cur, prev, w => new Set(failed(w).filter(r => r.err === ERR.DOWN).map(r => r.day)).size), { scalable: true }),
       metric('accessDenied', 'count', 'down', ...both(cur, prev, w => w.rows.filter(isDenied).length), { scalable: true }),
-      metric('disruptions', 'count', 'down', disrupt.length, prev && prev.rows.length ? disruptionsIn(prev.rows).length : null,
-        { note: disrupt.length ? 'Average recovery up to ' + Math.round(avg(disrupt.map(x => x.minutes))) + ' min' : 'None in this period' }),
       metric('cristalFailures', 'count', 'down', ...both(cur, prev, cristalFail), { scalable: true }),
     ],
     answeredVsFailed: series(cur, p.granularity, rows => ({ answered: rows.filter(r => !isFail(r)).length, failed: rows.filter(isFail).length })),
@@ -181,7 +183,6 @@ export function execCost(q: DashboardQuery, p: CostParams): CostSection {
   const spend = (w: Win) => spendOf(w.rows, w.days);
   const cristal = (w: Win) => w.rows.reduce((x, r) => x + cristalCost(r), 0) + COST.hostPerDay * w.days;
   const wasted = (w: Win) => w.rows.filter(isFail).reduce((x, r) => x + cristalCost(r) + copilotCost(r), 0) + w.rows.filter(recovered).reduce((x, r) => x + cristalCost(r) * 0.4, 0);
-  const m = monthSpend(q);
   const cp = cur.rows.reduce((x, r) => x + copilotCost(r), 0);
   const llm = cur.rows.reduce((x, r) => x + r.cost, 0), sql = cur.rows.filter(r => r.type === 'C').length * COST.sqlPerQuery, host = COST.hostPerDay * cur.days;
   const money = (v: number) => '$' + (v < 0.1 ? v.toFixed(3) : v.toFixed(2));
@@ -190,11 +191,11 @@ export function execCost(q: DashboardQuery, p: CostParams): CostSection {
     metrics: [
       metric('costPerQuestion', 'usd', 'down', ...both(cur, prev, w => share(spend(w), w.rows.length))),
       metric('costPerUser', 'usd', 'none', ...both(cur, prev, w => share(spend(w), people(w.rows).size))),
-      metric('cristalShare', 'pct', 'none', ...both(cur, prev, w => share(cristal(w), spend(w)))),
+      metric('cristalShare', 'pct', 'none', ...both(cur, prev, w => share(cristal(w), spend(w))), { text: (() => { const c = Math.round(100 * (share(cristal(cur), spend(cur)) ?? 0)); return `${c}% / ${100 - c}%`; })() }),
       metric('wastedSpend', 'usd', 'down', ...both(cur, prev, wasted), { note: 'Failed questions and retries' }),
       metric('periodSpend', 'usd', 'none', ...both(cur, prev, spend), { scalable: true }),
     ],
-    month: { month: isoOf(m.first), daysInMonth: m.last - m.first + 1, throughDay: m.through - m.first + 1, daily: m.daily.map(v => Math.round(v * 10000) / 10000), forecastDaily: m.forecastDaily, budget: COST.monthlyBudget },
+    costIncurred: series(cur, p.granularity, (rows, b) => ({ cost: Math.round(spendOf(rows, b.to - b.from + 1) * 10000) / 10000 })),
     byService: [
       { label: 'Copilot (Copilot Studio)', value: cp },
       { label: 'Cristal (Databricks)', value: llm + sql + host, detail: `AI model ${money(llm)} · hosted endpoint ${money(host)} · data queries ${money(sql)}` },

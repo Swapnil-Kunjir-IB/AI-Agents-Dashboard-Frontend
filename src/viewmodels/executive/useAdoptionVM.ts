@@ -2,10 +2,12 @@ import { releaseMarkers, toChartRows } from '@/lib/chartData';
 import type { AdoptionCount, Granularity } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { useExecutiveStore } from '@/stores/executiveStore';
-import { moreText, pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
+import { pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
 
-const PRIMARY = ['activeUsers', 'regularUsers', 'regularShare'];
+const PRIMARY = ['dau', 'mau', 'stickiness'];
 const COUNT_NAME: Record<AdoptionCount, string> = { users: 'Active users', conversations: 'Conversations', questions: 'Questions' };
+/** Active users per day is DAU, per week is WAU. */
+const countName = (count: AdoptionCount, g: Granularity) => (count === 'users' ? (g === 'week' ? 'Weekly active users' : 'Daily active users') : COUNT_NAME[count]);
 
 export function useAdoptionVM() {
   const { assistant, window: w, releases } = useExecContext();
@@ -14,7 +16,7 @@ export function useAdoptionVM() {
   const { data, isPending, error, refetch } = useExecQuery('adoption', { granularity, count }, dashboardService.getExecAdoption);
   const drill = useDrill();
   const kpis = (data?.metrics ?? []).map(m => toKpi(m, assistant, w));
-  const name = COUNT_NAME[count];
+  const name = countName(count, granularity);
 
   return {
     id: 'adoption' as const,
@@ -35,6 +37,5 @@ export function useAdoptionVM() {
     openTool: (item: { label: string; value: number }) => drill.toExplorer('tool', 'Which tools Copilot used', item),
     dataAreas: data?.dataAreas ?? [],
     openArea: (item: { label: string; value: number }) => drill.toExplorer('dataArea', 'Most-asked-about data', item),
-    moreText: moreText(full, kpis.length - PRIMARY.length, 2),
   };
 }

@@ -43,7 +43,7 @@ export function ConsumptionSection() {
       <ChartCard title="Wasted spend" sub="Money spent with nothing delivered, or spent twice" legend={vm.wastedNote}>
         <BarList items={vm.wasted} format={fmtMoney} color={chartColors.bad} />
       </ChartCard>
-      <ChartCard title="Copilot vs Cristal cost" sub={`Estimated cost ${vm.per} · hover for the split`} releases={vm.costReleases}
+      <ChartCard title="Copilot vs Cristal cost" sub={`Cost incurred ${vm.per} · hover for the split`} releases={vm.costReleases}
         keys={[{ label: 'Copilot', kind: 'box', color: chartColors.copilot }, { label: 'Cristal', kind: 'box', color: chartColors.series[2] }]}>
         <TimeChart rows={vm.costRows} releases={vm.costReleases} tooltip={vm.costTooltip} allowDecimals yFormat={v => (v === 0 ? '$0' : '$' + v.toFixed(2))}
           series={[{ key: 'copilot', name: 'Copilot', color: chartColors.copilot, kind: 'bar', stackId: 'c' }, { key: 'cristal', name: 'Cristal', color: chartColors.series[2], kind: 'bar', stackId: 'c' }]} />

@@ -17,7 +17,7 @@ export function AdoptionSection() {
         <FilterSelect className="w-32" label="Show by" value={vm.granularity} options={GRANULARITY_OPTIONS} onChange={vm.setGranularity} />
         {vm.full && (
           <FilterSelect className="w-44" label="Chart shows" value={vm.count} onChange={vm.setCount}
-            options={[{ value: 'users', label: 'Active users' }, { value: 'conversations', label: 'Conversations' }, { value: 'questions', label: 'Questions' }]} />
+            options={[{ value: 'users', label: 'Active users (DAU / WAU)' }, { value: 'conversations', label: 'Conversations' }, { value: 'questions', label: 'Questions' }]} />
         )}
       </>}
     >

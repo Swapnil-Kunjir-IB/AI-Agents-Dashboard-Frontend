@@ -6,10 +6,9 @@ export interface MetricText { label: string; info: string }
 
 export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   // adoption
-  activeUsers: a => ({ label: 'Active users', info: `People who asked ${a} at least one question in this period.` }),
-  regularUsers: () => ({ label: 'Regular users', info: 'People who used it on 2 or more days a week, on average, in this period.' }),
-  regularShare: () => ({ label: 'Active users who use it regularly', info: 'Of the people who used it in this period, the share who are regular users (2 or more days a week). Shows whether people who try it keep using it.' }),
-  returningShare: () => ({ label: 'Returning users', info: 'Share of active users who came back on another day. Shows whether people keep using it after trying it.' }),
+  dau: a => ({ label: 'Daily active users (DAU)', info: `Average number of people who used ${a} on a day, across the days in this period.` }),
+  mau: a => ({ label: 'Monthly active users (MAU)', info: `People who used ${a} at least once in the 30 days up to the end of this period.` }),
+  stickiness: a => ({ label: 'Stickiness (DAU / MAU)', info: `Daily active users divided by monthly active users: how much of the monthly user base uses ${a} on a typical day. Higher means it is becoming a daily habit.` }),
   newUsers: a => ({ label: 'New users', info: `People whose first ever question to ${a} was in this period.` }),
   conversations: () => ({ label: 'Conversations', info: 'Chat sessions people started. One conversation can hold several questions.' }),
   questions: a => ({ label: 'Questions asked', info: `Every message a person sent to ${a} in the period.` }),
@@ -28,7 +27,7 @@ export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   feedbackShare: () => ({ label: 'Answers with feedback', info: 'Share of answers that people rated at all. The lower this is, the less certain the feedback figure.' }),
   // reliability
   answeredShare: () => ({ label: 'Answered successfully', info: 'Questions that got an answer without a technical error. Blocked requests for data a person is not allowed to see are not counted, because blocking them is correct.' }),
-  failed: () => ({ label: 'Failed questions', info: 'Questions where the person got no answer or an error.' }),
+  failed: () => ({ label: 'Failed questions', info: 'Questions where the person got no answer or an error, out of all questions asked in the period. Requests blocked for missing access rights are left out of both numbers.' }),
   endedAfterProblem: () => ({ label: 'Conversations ended after a problem', info: 'Conversations where the last question failed or took over 1.5 minutes, and the person asked nothing more. A sign that problems may be costing us users.' }),
   peopleAffected: () => ({ label: 'People affected', info: 'Different people who experienced at least one failure.' }),
   outageDays: () => ({ label: 'Days with an outage', info: 'Days on which Cristal or the data platform could not be reached at least once.' }),
@@ -36,11 +35,11 @@ export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   disruptions: () => ({ label: 'Disruptions', info: 'Times something broke for several people at once: three or more failures with the same cause, each within 45 minutes of the last. Recovery is the time until the same kind of question worked again, so with few users it is an upper limit.' }),
   cristalFailures: () => ({ label: 'Cristal failures', info: 'Questions where Copilot called Cristal and Cristal could not return an answer: its data step failed, it was unavailable, or it timed out.' }),
   // cost
-  costPerQuestion: () => ({ label: 'Cost per question', info: 'Total estimated cost in the selected period divided by the number of questions. Shows whether cost grows in line with use.' }),
-  costPerUser: () => ({ label: 'Cost per active user', info: 'Total estimated cost in the selected period divided by the number of active users.' }),
-  cristalShare: () => ({ label: 'Share of cost from Cristal', info: 'How much of the total cost comes from Cristal on Databricks, with the rest from Copilot.' }),
+  costPerQuestion: () => ({ label: 'Cost per question', info: 'Cost incurred in the selected period divided by the number of questions. Shows whether cost grows in line with use.' }),
+  costPerUser: () => ({ label: 'Cost per active user', info: 'Cost incurred in the selected period divided by the number of active users.' }),
+  cristalShare: () => ({ label: 'Cost split: Cristal vs. Copilot', info: 'Share of the cost incurred that comes from Cristal (Databricks), then from Copilot (Copilot Studio credits).' }),
   wastedSpend: () => ({ label: 'Wasted spend', info: 'Money spent on questions that failed, plus the extra cost of retrying after errors.' }),
-  periodSpend: () => ({ label: 'Cost in selected period', info: 'Total estimated cost for Copilot and Cristal in the period chosen in the filters.' }),
+  periodSpend: () => ({ label: 'Cost incurred', info: 'What Copilot and Cristal cost for the questions asked in the period chosen in the filters.' }),
   // ---------- operations ----------
   tokensPerAnswer: () => ({ label: 'Input tokens per answer', info: 'All prompts Cristal sent to its model for one answer, added up. One answer can make several model calls, each with its own prompt.' }),
   tokensPerCall: () => ({ label: 'Input tokens per model call', info: 'Average size of one prompt sent to the model.' }),
@@ -71,11 +70,11 @@ export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   reviewerAgreement: () => ({ label: 'Reviewer agreement with checks', info: 'Shows whether the automatic checks can be trusted. Needs reviewed answers to calculate.' }),
   copilotModelCalls: () => ({ label: 'Copilot model calls per question', info: 'How many times Copilot called its own model for one question.' }),
   copilotToolCalls: () => ({ label: 'Copilot tool calls per question', info: 'How many tools or agents Copilot called for one question.' }),
-  copilotBilledMessages: () => ({ label: 'Copilot billed messages', info: 'Messages Copilot Studio bills for in the period. Comes from Copilot Studio billing, not from traces.' }),
+  copilotCredits: () => ({ label: 'Copilot Credits used', info: 'Copilot Studio credits used in the period, at Microsoft’s billing rates: 2 for each generative answer and 5 for each agent action (every tool or agent Copilot calls, Cristal included). Each credit costs $0.01.' }),
   cristalModelCalls: () => ({ label: 'Cristal model calls per answer', info: 'How many times Cristal called its AI model for one answer.' }),
   cristalToolCalls: () => ({ label: 'Cristal tool calls per answer', info: 'How many data tools Cristal used for one answer.' }),
   cristalTokens: () => ({ label: 'Cristal tokens per answer', info: 'Average AI model tokens Cristal used per answer.' }),
-  costPerQuestionOps: () => ({ label: 'Cost per question', info: 'Total estimated cost divided by questions.' }),
+  costPerQuestionOps: () => ({ label: 'Cost per question', info: 'Cost incurred divided by questions.' }),
   wastedSpendOps: () => ({ label: 'Wasted spend', info: 'Cost of questions that failed (nothing delivered) plus the extra cost of retries after errors or throttling.' }),
   endpointPerDay: () => ({ label: 'Cristal endpoint per day', info: 'Daily cost of keeping the Cristal serving endpoint running.' }),
   busiestHour: () => ({ label: 'Busiest hour', info: 'The hour of the day with the most questions.' }),
@@ -94,7 +93,7 @@ export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   qualityJoined: () => ({ label: 'Answers quality-checked', info: 'Share of Cristal answers with quality scores.' }),
   storageUsed: () => ({ label: 'Trace storage used', info: 'Size of the trace tables in Unity Catalog today. Not affected by the filters.' }),
   storagePerDay: () => ({ label: 'Storage added per day', info: 'How fast trace storage is growing. Grows with usage, so check it before wider rollout.' }),
-  telemetryCost: () => ({ label: 'Telemetry cost per month', info: 'Estimated monthly cost of keeping traces: table storage plus App Insights data ingestion. Not part of the Copilot or Cristal cost above.' }),
+  telemetryCost: () => ({ label: 'Telemetry cost', info: 'Cost of keeping traces: table storage plus App Insights data ingestion. Not part of the Copilot or Cristal cost above.' }),
 };
 
 export const metricText = (key: string, assistant: string): MetricText => METRIC_TEXT[key]?.(assistant) ?? { label: key, info: '' };

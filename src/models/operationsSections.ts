@@ -53,7 +53,7 @@ export interface QualityChecksSection {
 }
 
 export interface ConsumptionSection {
-  metrics: Metric[]; // copilotModelCalls, copilotToolCalls, copilotBilledMessages, cristalModelCalls, cristalToolCalls, cristalTokens, costPerQuestionOps, wastedSpendOps, endpointPerDay
+  metrics: Metric[]; // copilotModelCalls, copilotToolCalls, copilotCredits, cristalModelCalls, cristalToolCalls, cristalTokens, costPerQuestionOps, wastedSpendOps, endpointPerDay
   wastedSpend: BreakdownItem[];
   wastedNote: string;
   /** values: copilot, cristal — USD */

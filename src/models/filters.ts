@@ -7,6 +7,12 @@ import type { FilterOptions, Release } from './reference';
 
 export type Period = 'today' | '7' | '14' | '30' | 'month' | 'custom';
 export type ViewBy = 'dates' | 'versions';
+
+/**
+ * View by Versions is switched off until release data exists (config/releases.json in the backend is empty).
+ * Set to true to bring back the Dates | Versions switch; the version logic below is kept for that.
+ */
+export const VERSION_VIEW_ENABLED = false;
 export type Agent = Release['agent'];
 export type QuestionTypeFilter = 'all' | 'C' | 'G';
 export type ResultFilter = 'all' | 'ok' | 'fail';
@@ -47,7 +53,8 @@ export function parseFilters(search: Record<string, unknown>): Filters {
   const d = DEFAULT_FILTERS;
   return {
     assistant: str(search.assistant, d.assistant),
-    view: oneOf(search.view, ['dates', 'versions'] as const, d.view),
+    // An old link with view=versions falls back to dates while the version view is off.
+    view: VERSION_VIEW_ENABLED ? oneOf(search.view, ['dates', 'versions'] as const, d.view) : 'dates',
     period: oneOf(str(search.period), ['today', '7', '14', '30', 'month', 'custom'] as const, d.period),
     from: str(search.from), to: str(search.to),
     agent: oneOf(search.agent, ['Cristal', 'Copilot agent'] as const, d.agent),

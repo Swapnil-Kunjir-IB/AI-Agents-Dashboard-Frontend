@@ -33,16 +33,17 @@ export const COST = {
   hostPerDay: 0.06,
   /** SQL warehouse, per Cristal query. */
   sqlPerQuery: 0.003,
-  /** Copilot billed message. */
-  copilotMessage: 0.012,
-  /** Extra billed message when Copilot calls another agent. */
-  copilotAgent: 0.01,
+  /** Copilot Studio: USD per Copilot Credit, credits per generative answer and per agent action. */
+  usdPerCredit: 0.01,
+  creditsPerAnswer: 2,
+  creditsPerAction: 5,
   /** Default USD per DBU used for Cristal model cost. */
   defaultRate: 0.07,
-  /** Monthly budget shown on This month's spend. */
-  monthlyBudget: 12,
 };
-export const copilotCost = (r: Turn): number => COST.copilotMessage + (r.type === 'G' && !/euro|convert|chart/i.test(r.q) ? COST.copilotAgent : 0);
+/** Agent actions: the Cristal call, or another agent for general questions that need one. */
+const actionsOf = (r: Turn): number => (r.type === 'C' || !/euro|convert|chart/i.test(r.q) ? 1 : 0);
+export const copilotCredits = (r: Turn): number => COST.creditsPerAnswer + COST.creditsPerAction * actionsOf(r);
+export const copilotCost = (r: Turn): number => copilotCredits(r) * COST.usdPerCredit;
 export const cristalCost = (r: Turn, rateFactor = 1): number => r.cost * rateFactor + (r.type === 'C' ? COST.sqlPerQuery : 0);
 export const spendOf = (rows: Turn[], days: number, rateFactor = 1): number =>
   rows.reduce((x, r) => x + copilotCost(r) + cristalCost(r, rateFactor), 0) + COST.hostPerDay * days;

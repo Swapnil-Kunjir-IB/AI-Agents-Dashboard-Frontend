@@ -143,7 +143,7 @@ export function useExplorerVM() {
         ['Span name', span.name], ['Source', span.source === 'Cristal' ? 'Cristal (Databricks MLflow trace)' : 'Copilot (App Insights)'],
         ['Type', span.kind], ['Status', span.status], ['Started', '+' + fmtMs(span.startMs) + ' from start of turn'], ['Duration', fmtMs(span.durationMs)],
         ['Model', span.model || '—'], ['Input tokens', span.tokensIn ? span.tokensIn.toLocaleString('en-GB') : '—'],
-        ['Output tokens', span.tokensOut ? span.tokensOut.toLocaleString('en-GB') : '—'], ['Estimated cost', span.cost ? '$' + span.cost.toFixed(4) : '—'],
+        ['Output tokens', span.tokensOut ? span.tokensOut.toLocaleString('en-GB') : '—'], ['Cost', span.cost ? '$' + span.cost.toFixed(4) : '—'],
         ['Trace ID', span.traceId], ['Span ID', span.spanId],
       ] as [string, string][],
     },

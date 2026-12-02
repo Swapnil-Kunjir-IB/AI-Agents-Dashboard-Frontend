@@ -12,12 +12,12 @@ export function QualitySection() {
   const targetKey = { label: `Target ${vm.target}%`, kind: 'dashed' as const, color: chartColors.target };
   return (
     <ExecSectionFrame {...vm} strip={vm.check}>
-      <ChartCard title="Trust score trend" sub={vm.trendSub} releases={vm.releases}
+      {!vm.notConnected && <ChartCard title="Trust score trend" sub={vm.trendSub} releases={vm.releases}
         keys={[{ label: 'Trust score', kind: 'line', color: chartColors.cristal }, targetKey]}>
         <TimeChart rows={vm.rows} yDomain={[60, 100]} yFormat={pc} target={target} releases={vm.releases} tooltip={vm.trustTooltip}
           series={[{ key: 'trust', name: 'Trust score', color: chartColors.cristal, kind: 'line' }]} />
-      </ChartCard>
-      {vm.full && (
+      </ChartCard>}
+      {vm.full && !vm.notConnected && (
         <ChartCard title="Trust breakdown" sub={vm.breakdownSub} releases={vm.releases}
           keys={[{ label: 'Accuracy', kind: 'line', color: chartColors.series[0] }, { label: 'Groundedness', kind: 'line', color: chartColors.series[2] },
             { label: 'Completeness', kind: 'dashed', color: chartColors.series[3] }, targetKey]}>
@@ -29,7 +29,7 @@ export function QualitySection() {
             ]} />
         </ChartCard>
       )}
-      {vm.full && (
+      {vm.full && !vm.notConnected && (
         <ChartCard title="Most common issues" sub={vm.issuesSub}
           legend="Each answer counted once, under its biggest issue · select one to list those answers in Operations">
           <BarList items={vm.issues} format={v => String(v)} onSelect={vm.openIssue} color={chartColors.bad} />
