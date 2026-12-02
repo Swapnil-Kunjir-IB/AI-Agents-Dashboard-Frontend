@@ -31,6 +31,7 @@ export function useExperienceVM() {
     waitTooltip: (r: ChartRow) => [r.avgWait != null ? fmtWait(Number(r.avgWait)) + ' average' : r.n ? `only ${r.n} question${r.n > 1 ? 's' : ''}, too few to average` : 'no questions'],
     bands: data?.waitBands ?? [],
     openBand: (item: BreakdownItem) => drill.toOperations('waitBand', 'How long people wait', item),
+    opsLink: { label: 'See slow answers in Operations', open: () => drill.toIssues('slow') },
     moreText: moreText(full, kpis.length - PRIMARY.length, 1),
   };
 }

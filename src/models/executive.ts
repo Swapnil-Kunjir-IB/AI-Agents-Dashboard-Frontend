@@ -11,7 +11,8 @@
 import type { BreakdownItem, Granularity, Metric, MetricUnit, TimeSeries } from './api';
 
 export type ExecSectionId = 'adoption' | 'quality' | 'experience' | 'reliability' | 'cost';
-export type GlanceStatus = 'on_track' | 'watch' | 'attention' | 'growing' | 'slowing';
+/** 'unavailable' = the area's data source isn't connected yet (shown without a status judgement). */
+export type GlanceStatus = 'on_track' | 'watch' | 'attention' | 'growing' | 'slowing' | 'unavailable';
 
 export interface GlanceTile {
   section: ExecSectionId;

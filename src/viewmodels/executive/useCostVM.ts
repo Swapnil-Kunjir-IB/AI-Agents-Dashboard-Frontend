@@ -4,13 +4,14 @@ import { fmtMoney, fmtPct } from '@/lib/format';
 import type { Granularity } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { useExecutiveStore } from '@/stores/executiveStore';
-import { moreText, pickKpis, toKpi, useExecContext, useExecQuery, useSectionMode } from './shared';
+import { moreText, pickKpis, toKpi, useDrill, useExecContext, useExecQuery, useSectionMode } from './shared';
 
 const PRIMARY = ['costPerQuestion', 'costPerUser', 'cristalShare'];
 
 export function useCostVM() {
   const { assistant, window: w, releases } = useExecContext();
   const { full, setMode } = useSectionMode('cost');
+  const drill = useDrill();
   const granularity = useExecutiveStore(s => s.costBy), set = useExecutiveStore(s => s.set);
   const { data, isPending, error, refetch } = useExecQuery('cost', { granularity }, dashboardService.getExecCost);
   const kpis = (data?.metrics ?? []).map(m => toKpi(m, assistant, w));
@@ -34,5 +35,6 @@ export function useCostVM() {
     cpqTooltip: (r: ChartRow) => [r.costPerQuestion == null ? 'no questions' : fmtMoney(Number(r.costPerQuestion)) + ' per question'],
     note: full ? 'Copilot cost needs Copilot Studio billing data. Cristal cost comes from Databricks billing: AI model usage, the hosted endpoint and data queries. The detailed breakdown belongs on the Operations page. Budget is a placeholder.' : '',
     moreText: moreText(full, kpis.length - PRIMARY.length, 2),
+    opsLink: { label: 'See the most expensive questions in Operations', open: () => drill.toIssues('expensive') },
   };
 }

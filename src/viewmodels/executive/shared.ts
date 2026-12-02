@@ -1,9 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { comparisonLine, formatValue, type Trend } from '@/lib/metricFormat';
-import { DEFAULT_FILTERS, metricText, type ApiResponse, type BreakdownItem, type DashboardQuery, type ExecSectionId, type Metric, type ResolvedWindow } from '@/models';
+import { DEFAULT_FILTERS, metricText, type ApiResponse, type BreakdownItem, type DashboardQuery, type ExecSectionId, type IssueBox, type Metric, type ResolvedWindow } from '@/models';
 import { queryKeys } from '@/services/queryKeys';
 import { useDrillStore, type DrillFocus } from '@/stores/drillStore';
 import { useExecutiveStore } from '@/stores/executiveStore';
+import { useOperationsStore } from '@/stores/operationsStore';
 import { useGlobalFilters } from '../useGlobalFilters';
 import { useSectionQuery } from '../useSectionQuery';
 
@@ -52,11 +53,18 @@ export function useDrill() {
   const navigate = useNavigate();
   const setOpsFocus = useDrillStore(s => s.setOpsFocus);
   const setExplorerFocus = useDrillStore(s => s.setExplorerFocus);
+  const setIssueBox = useOperationsStore(s => s.setIssueBox);
   const go = (to: '/operations' | '/explorer') => {
     navigate({ to, search: prev => ({ ...DEFAULT_FILTERS, ...prev }) });
     window.scrollTo(0, 0);
   };
   return {
+    /** Opens one Issues list on Operations (Slow answers, Failed questions…) without a bar filter. */
+    toIssues: (box: IssueBox) => {
+      setOpsFocus(null);
+      setIssueBox(box);
+      go('/operations');
+    },
     toOperations: (kind: DrillFocus['kind'], chart: string, item: BreakdownItem) => {
       setOpsFocus({ kind, value: item.label, lo: item.lo, hi: item.hi, from: 'From Executive summary › ' + chart, backTo: '/executive' });
       go('/operations');

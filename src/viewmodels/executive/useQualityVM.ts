@@ -34,6 +34,7 @@ export function useQualityVM() {
     issues: data?.issues ?? [],
     issuesSub: `Answers scoring under ${fmtPct(data?.targets.issueThreshold ?? 0.7)} on a check, or given a thumbs-down`,
     openIssue: (item: BreakdownItem) => drill.toOperations('qualityIssue', 'Most common issues', item),
+    opsLink: { label: 'See low-scoring answers in Operations', open: () => drill.toIssues('lowScore') },
     check: full && c ? [
       `Last run: ${fmtUtc(c.lastRunAt)}`, `${c.passed} of ${c.total} test questions passed`,
       `${c.gotWorse} question${c.gotWorse === 1 ? '' : 's'} got worse since last run`, `Next run: ${fmtUtc(c.nextRunAt)}`,

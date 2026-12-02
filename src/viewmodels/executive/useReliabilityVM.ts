@@ -30,6 +30,7 @@ export function useReliabilityVM() {
     describeCause: (it: BreakdownItem) => ERR_DEF[it.label as FailureCause],
     causesLegend: causes.length ? 'Hover a cause to see what it means · select one to list those questions in Operations' : 'No failures in this period',
     openCause: (item: BreakdownItem) => drill.toOperations('failureCause', 'What went wrong', item),
+    opsLink: { label: 'See failed questions in Operations', open: () => drill.toIssues('failed') },
     moreText: moreText(full, kpis.length - PRIMARY.length, 1),
   };
 }

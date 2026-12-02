@@ -18,6 +18,8 @@ interface ExecSectionFrameProps {
   /** Strip under the figures (latest quality check). */
   strip?: string[] | null;
   note?: string;
+  /** Link to the matching Issues list on Operations. */
+  opsLink?: { label: string; open: () => void };
   children: ReactNode;
 }
 
@@ -53,7 +55,10 @@ export function ExecSectionFrame(p: ExecSectionFrameProps) {
       )}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-caption text-muted-foreground">
         <span>{p.moreText}</span>
-        <Button variant="link" size="xs" onClick={() => p.setMode(p.full ? 'summary' : 'full')}>{p.full ? 'Back to summary' : 'Show full detail'}</Button>
+        <div className="flex flex-wrap items-center gap-1">
+          {p.opsLink && <Button variant="link" size="xs" onClick={p.opsLink.open}>{p.opsLink.label} →</Button>}
+          <Button variant="link" size="xs" onClick={() => p.setMode(p.full ? 'summary' : 'full')}>{p.full ? 'Back to summary' : 'Show full detail'}</Button>
+        </div>
       </div>
     </SectionCard>
   );

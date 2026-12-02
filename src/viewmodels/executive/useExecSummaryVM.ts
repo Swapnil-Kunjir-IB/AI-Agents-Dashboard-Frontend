@@ -4,12 +4,13 @@ import type { ExecSectionId, GlanceStatus, GlanceTile } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
 import { useExecContext, useExecQuery } from './shared';
 
-const STATUS: Record<GlanceStatus, { label: string; variant: 'good' | 'warn' | 'bad' }> = {
+const STATUS: Record<GlanceStatus, { label: string; variant: 'good' | 'warn' | 'bad' | 'outline' }> = {
   on_track: { label: 'On track', variant: 'good' },
   growing: { label: 'Growing', variant: 'good' },
   watch: { label: 'Watch', variant: 'warn' },
   slowing: { label: 'Slowing', variant: 'warn' },
   attention: { label: 'Needs attention', variant: 'bad' },
+  unavailable: { label: 'Not connected yet', variant: 'outline' },
 };
 
 const AREA: Record<ExecSectionId, { area: string; caption: string; info: (a: string, t: GlanceTile) => string }> = {
@@ -38,6 +39,8 @@ export function useExecSummaryVM() {
   const { data, isPending, error, refetch } = useExecQuery('summary', undefined, q => dashboardService.getExecSummary(q));
   const tiles = data?.tiles ?? [];
   const isGood = (s: GlanceStatus) => s === 'on_track' || s === 'growing';
+  // Areas whose data isn't connected yet are shown as tiles but left out of Going well / Needs attention.
+  const judged = tiles.filter(t => t.status !== 'unavailable');
   const h = data?.headline;
 
   return {
@@ -47,8 +50,8 @@ export function useExecSummaryVM() {
     headline: h && w
       ? `Copilot answered ${h.answered} of ${h.questions} questions for ${h.people} people ${w.periodPhrase}. ${h.usedCompanyData} of them used ${assistant} to look up company data. Estimated cost: ${fmtMoney(h.spend)}.`
       : '',
-    goingWell: tiles.filter(t => isGood(t.status)).map(sentence),
-    needsAttention: tiles.filter(t => !isGood(t.status)).map(sentence),
+    goingWell: judged.filter(t => isGood(t.status)).map(sentence),
+    needsAttention: judged.filter(t => !isGood(t.status)).map(sentence),
     tiles: tiles.map(t => ({
       id: t.section,
       area: AREA[t.section].area,
