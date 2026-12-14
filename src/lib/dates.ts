@@ -2,6 +2,7 @@
 
 const MS_DAY = 86_400_000;
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const dayOf = (d: Date): number => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / MS_DAY);
@@ -9,6 +10,8 @@ export const dateOf = (day: number): Date => { const u = new Date(day * MS_DAY);
 
 /** "26 Nov" */
 export const dayLabel = (day: number): string => { const d = dateOf(day); return d.getDate() + ' ' + MON[d.getMonth()]; };
+/** "November" */
+export const monthName = (day: number): string => MONTH[dateOf(day).getMonth()];
 /** "Thu 26 Nov" */
 export const dayLabelLong = (day: number): string => DOW[dateOf(day).getDay()] + ' ' + dayLabel(day);
 /** "26 Nov 2026" */

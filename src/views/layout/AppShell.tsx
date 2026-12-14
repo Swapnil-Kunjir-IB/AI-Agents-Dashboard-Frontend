@@ -25,9 +25,15 @@ export function AppShell() {
               {vm.delayed
                 ? <Badge variant="bad">{vm.delayedLabel}</Badge>
                 : <span className="text-caption text-muted-foreground">{vm.dataLabel}</span>}
-              <Button variant="outline" size="sm" onClick={vm.refresh} disabled={vm.refreshing}>
-                <RefreshCwIcon className={cn(vm.refreshing && 'animate-spin')} />Refresh
-              </Button>
+              {vm.refreshEnabled ? (
+                <Button variant="outline" size="sm" onClick={vm.refresh} disabled={vm.refreshing}>
+                  <RefreshCwIcon className={cn(vm.refreshing && 'animate-spin')} />Refresh
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={vm.refresh} title="Not available yet" aria-label="Refresh (not available yet)">
+                  <RefreshCwIcon />Refresh<Badge variant="outline">TBD</Badge>
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={vm.download} title="Not available yet" aria-label="Download (not available yet)">
                 Download<Badge variant="outline">TBD</Badge>
               </Button>

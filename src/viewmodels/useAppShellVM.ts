@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { usingSampleData } from '@/services/dashboardService';
-import { useFreshness } from './useFreshness';
+import { REFRESH_ENABLED, useFreshness } from './useFreshness';
 
 export const PAGES = [
   { to: '/executive', label: 'Executive summary' },
@@ -30,8 +30,10 @@ export function useAppShellVM() {
     delayed: f?.status === 'delayed',
     delayedLabel: f ? 'Data is late · last update ' + fmtUtc(f.lastLoadedAt) : '',
     refreshing: checking || fetching,
+    refreshEnabled: REFRESH_ENABLED,
     /** Ask for the data version. A new version changes every query key, so visible sections refetch by themselves. */
     refresh: async () => {
+      if (!REFRESH_ENABLED) { toast('Refresh isn’t available yet'); return; }
       setChecking(true);
       const before = f?.dataVersion;
       const res = await freshness.refetch();

@@ -23,7 +23,7 @@ export interface EarlyWarningsSection {
 }
 
 export interface PerformanceSection {
-  metrics: Metric[]; // medianWait, p95Wait, copilotTimeShare, cristalTimeShare, handoff
+  metrics: Metric[]; // medianWait, p95Wait, copilotTimeShare, cristalTimeShare, handoffTimeShare, handoff
   /** values: copilot, handoff, cristal, other — average seconds per question */
   timeSplit: TimeSeries;
   /** values: median, p95 — seconds; null when fewer than 3 questions */

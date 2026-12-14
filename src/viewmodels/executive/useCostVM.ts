@@ -30,6 +30,6 @@ export function useCostVM() {
     cpqReleases: data ? releaseMarkers(data.costPerQuestion, releases) : [],
     cpqTooltip: (r: ChartRow) => [r.costPerQuestion == null ? 'no questions' : fmtMoney(Number(r.costPerQuestion)) + ' per question'],
     note: full ? 'Cost incurred covers Copilot (Copilot Studio) and Cristal (Databricks: AI model usage, the hosted endpoint and data queries) for the questions in the selected period. The detailed breakdown is on the Operations page.' : '',
-    opsLink: { label: 'See the most expensive questions in Operations', open: () => drill.toIssues('expensive') },
+    opsLink: { label: 'See the high costing runs in Operations', open: () => drill.toIssues('expensive') },
   };
 }

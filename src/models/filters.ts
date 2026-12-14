@@ -2,7 +2,7 @@
  * Global filters (shared by all pages) and the date windows they resolve to.
  * Pure functions only: no React, no fetching. The URL holds the filters; the backend receives resolved dates.
  */
-import { dayFromIso, dayLabel, firstOfMonth, isoOf } from '@/lib/dates';
+import { dayFromIso, dayLabel, firstOfMonth, isoOf, monthName } from '@/lib/dates';
 import type { FilterOptions, Release } from './reference';
 
 export type Period = 'today' | '7' | '14' | '30' | 'month' | 'custom';
@@ -77,18 +77,20 @@ export interface ResolvedWindow {
   /** null when there is nothing to compare with. */
   prev: DayRange | null;
   prevDays: number;
-  /** Multiply previous counts by this to compare windows of different lengths (versions). */
+  /** Multiply previous counts by this to compare windows of different lengths (this month vs. last month, versions). */
   scale: number;
   /** "previous 30 days" · "on v1.3" · '' */
   cmpLabel: string;
   /** "last 30 days" · "time Cristal v1.4 has been live (18 Nov – 26 Nov)" */
   periodText: string;
+  /** The selected days: "1 Nov – 30 Nov" · "2 Dec". */
+  rangeText: string;
   /** Ready for a sentence: "in the last 30 days" · "today" · "from 20 Nov to 26 Nov". */
   periodPhrase: string;
   isVersions: boolean;
   selVer: string;
   cmpVer: string;
-  /** Explains a version comparison; '' for dates. */
+  /** Explains a comparison of windows with different lengths (this month, versions); '' otherwise. */
   cmpNote: string;
 }
 
@@ -112,16 +114,26 @@ export function resolveWindow(f: Filters, opts: FilterOptions): ResolvedWindow {
     wP = { from: Math.min(a, b), to: Math.max(a, b) };
   } else wP = { from: today - Number(f.period) + 1, to: today };
 
+  const rangeOf = (w: DayRange) => (w.from === w.to ? dayLabel(w.from) : dayLabel(w.from) + ' – ' + dayLabel(w.to));
   if (f.view === 'dates') {
     const days = daysIn(wP);
+    // This month is compared with the whole previous month; every other period with the same number of days just before it.
+    const isMonth = f.period === 'month';
+    const prev = isMonth ? { from: firstOfMonth(wP.from - 1), to: wP.from - 1 } : { from: wP.from - days, to: wP.from - 1 };
+    const prevDays = daysIn(prev);
     return {
-      cur: wP, days, prev: { from: wP.from - days, to: wP.from - 1 }, prevDays: days, scale: 1,
-      cmpLabel: days === 1 ? 'previous day' : 'previous ' + days + ' days',
-      periodText: f.period === 'custom' ? dayLabel(wP.from) + ' – ' + dayLabel(wP.to) : FILTER_LABELS.period[f.period].toLowerCase(),
+      cur: wP, days, prev, prevDays, scale: days / prevDays,
+      cmpLabel: isMonth ? 'all of ' + monthName(prev.from) : days === 1 ? 'previous day' : 'previous ' + days + ' days',
+      periodText: f.period === 'custom' ? rangeOf(wP) : FILTER_LABELS.period[f.period].toLowerCase(),
+      rangeText: rangeOf(wP),
       periodPhrase: f.period === 'today' ? 'today' : f.period === 'month' ? 'this month' : f.period === 'custom'
         ? (days === 1 ? 'on ' + dayLabel(wP.from) : 'from ' + dayLabel(wP.from) + ' to ' + dayLabel(wP.to))
         : 'in the ' + FILTER_LABELS.period[f.period].toLowerCase(),
-      isVersions: false, selVer: '', cmpVer: '', cmpNote: '',
+      isVersions: false, selVer: '', cmpVer: '',
+      cmpNote: isMonth
+        ? 'Showing ' + rangeOf(wP) + ' (' + days + (days === 1 ? ' day' : ' days') + '), compared with all of ' + monthName(prev.from) +
+          ' (' + rangeOf(prev) + ', ' + prevDays + ' days). Counts are adjusted to the same number of days; percentages, averages and costs per question compare directly.'
+        : '',
     };
   }
 
@@ -136,6 +148,7 @@ export function resolveWindow(f: Filters, opts: FilterOptions): ResolvedWindow {
   return {
     cur, days, prev, prevDays, scale: prev ? days / Math.max(1, prevDays) : 1,
     cmpLabel: prev ? 'on ' + cmpVer : '',
+    rangeText: rangeOf(cur),
     periodText: 'time ' + f.agent + ' ' + selVer + ' has been live (' + dayLabel(cur.from) + ' – ' + dayLabel(cur.to) + ')',
     periodPhrase: 'while ' + f.agent + ' ' + selVer + ' has been live (' + dayLabel(cur.from) + ' – ' + dayLabel(cur.to) + ')',
     isVersions: true, selVer, cmpVer,

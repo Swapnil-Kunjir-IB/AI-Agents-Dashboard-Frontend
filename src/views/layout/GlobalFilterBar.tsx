@@ -42,7 +42,7 @@ export function GlobalFilterBar() {
               </div>
             </div>
 
-            {vm.window?.isVersions && <NoteBanner className="mt-2.5">{vm.window.cmpNote}</NoteBanner>}
+            {vm.window?.cmpNote && <NoteBanner className="mt-2.5">{vm.window.cmpNote}</NoteBanner>}
 
             {!vm.window?.isVersions && vm.filters.period === 'custom' && (
               <div className="mt-2.5 grid gap-2.5 rounded-md border border-dashed border-input p-2.5 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">

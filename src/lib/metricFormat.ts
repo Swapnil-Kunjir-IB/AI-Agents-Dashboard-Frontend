@@ -19,7 +19,7 @@ export function formatValue(v: number | null | undefined, unit: MetricUnit, text
 
 /**
  * "▲ Up from 11 · previous 30 days" in green or red depending on which direction is good.
- * Counts are scaled when the two windows have different lengths (version comparison).
+ * Counts are scaled when the two windows have different lengths (this month vs. the whole previous month, versions).
  */
 export function comparisonLine(m: Metric, w: ResolvedWindow | null): { text: string; trend: Trend } {
   const neutral = (text: string) => ({ text, trend: 'neutral' as const });

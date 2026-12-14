@@ -23,7 +23,7 @@ export const BOX_TEXT: Record<IssueBox, { label: string; info: string; sub: stri
     info: `Answers where accuracy, groundedness or completeness scored below ${THRESHOLDS.quality * 100}% in the automatic checks.` },
   thumbsDown: { label: 'Thumbs-down from users', sub: 'Newest first', search: 'Search questions or people…',
     info: 'Answers a person rated with a thumbs-down in Teams or Copilot.' },
-  expensive: { label: 'Most expensive (top 10%)', sub: 'Most expensive first', search: 'Search questions or people…',
+  expensive: { label: 'High costing runs', sub: 'Highest cost first', search: 'Search questions or people…',
     info: 'The 10% of company-data questions that cost the most, counting both Copilot and Cristal.' },
   accessDenied: { label: 'Access denied', sub: 'Newest first', search: 'Search questions or people…',
     info: 'Questions Cristal refused because the person does not have access to the data they asked about. This is the access rules working, not a fault.' },

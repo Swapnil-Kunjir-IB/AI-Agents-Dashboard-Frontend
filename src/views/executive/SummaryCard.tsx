@@ -12,13 +12,13 @@ export function SummaryCard() {
   const vm = useExecSummaryVM();
   if (vm.error) {
     return (
-      <SectionCard title="Summary">
+      <SectionCard title={vm.title}>
         <div className="flex items-center gap-3 text-small text-bad">{vm.error}<Button variant="outline" size="xs" onClick={() => vm.retry()}>Try again</Button></div>
       </SectionCard>
     );
   }
   return (
-    <SectionCard title="Summary">
+    <SectionCard title={vm.title}>
       <h3 className="text-card-title text-strong">At a glance</h3>
       <p className="mb-2 text-small text-muted-foreground">The five headline figures, each with its target and the change on the previous period.</p>
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">

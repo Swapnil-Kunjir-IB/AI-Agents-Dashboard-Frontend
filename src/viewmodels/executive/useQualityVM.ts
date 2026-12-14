@@ -44,7 +44,7 @@ export function useQualityVM() {
     opsLink: notConnected ? undefined : { label: 'See low-scoring answers in Operations', open: () => drill.toIssues('lowScore') },
     check: full && c ? [
       `Last run: ${fmtUtc(c.lastRunAt)}`, `${c.passed} of ${c.total} test questions passed`,
-      `${c.gotWorse} question${c.gotWorse === 1 ? '' : 's'} got worse since last run`, `Next run: ${fmtUtc(c.nextRunAt)}`,
+      `${c.gotWorse} regression${c.gotWorse === 1 ? '' : 's'} since last run`, `Next run: ${fmtUtc(c.nextRunAt)}`,
     ] : null,
     note: full ? 'Checks run automatically on answers that use company data. The weights in the trust score should be agreed with the business, and new checks (for example security) can be added to it later.' : '',
   };

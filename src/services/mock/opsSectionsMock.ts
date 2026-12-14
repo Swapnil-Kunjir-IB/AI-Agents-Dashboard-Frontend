@@ -88,6 +88,7 @@ export function opsPerformance(q: DashboardQuery, g: Granularity): PerformanceSe
       note(metric('p95Wait', 'seconds', 'down', pctl(waits, 0.95), null), '1 in 20 answers is slower'),
       note(metric('copilotTimeShare', 'pct', 'none', (sum(f, 'copilot') + sum(f, 'other')) / total, null), 'Orchestration, other agents, final reply'),
       note(metric('cristalTimeShare', 'pct', 'none', sum(f, 'cristal') / total, null), 'AI model and data tools'),
+      note(metric('handoffTimeShare', 'pct', 'none', sum(f, 'handoff') / total, null), 'Handoff to Cristal and back: the rest of the wait'),
       text('handoff', fmtSec(avg(company(f).map(r => split.get(r.id)!.handoff))), 'Copilot to Cristal and back'),
     ],
     timeSplit: series(cur, g, rows => (rows.length
@@ -164,7 +165,7 @@ export function opsQualityChecks(q: DashboardQuery): QualityChecksSection {
   return {
     metrics: [
       text('latestCheck', '92 / 100', 'Test questions passed · ' + dayLabel(SAMPLE_LAST_DAY) + ', 02:00'),
-      note(metric('gotWorse', 'count', 'down', 1, null), 'Passed last time, failed now'),
+      note(metric('gotWorse', 'count', 'down', 1, null), 'Since last run: passed last time, failed now'),
       note(metric('needsReview', 'count', 'down', flagged.length, null), 'Below 70% on a check, or thumbs-down'),
       note(metric('reviewed', 'count', 'up', flagged.filter(r => r.id % 3 === 2).length, null), 'Of the answers needing review'),
       note(metric('reviewerAgreement', 'pct', 'up', null, null, { badge: 'Needs human reviews' }), 'How often reviewers agree with the automatic score'),

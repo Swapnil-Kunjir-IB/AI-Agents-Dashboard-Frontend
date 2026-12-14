@@ -27,7 +27,8 @@ export function EarlyWarningsSection() {
   );
 }
 
-const SEG_COLORS = [chartColors.series[0], chartColors.grid, chartColors.series[2], chartColors.series[3]];
+// Copilot dark navy, handoff light grey, Cristal teal, other agents copper: each differs in lightness as well as hue.
+const SEG_COLORS = [chartColors.copilot, chartColors.grid, chartColors.cristal, chartColors.series[2]];
 
 export function PerformanceSection() {
   const vm = usePerformanceVM();

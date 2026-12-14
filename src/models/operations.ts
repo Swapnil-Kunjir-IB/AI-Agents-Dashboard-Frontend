@@ -12,7 +12,8 @@
 export type IssueBox =
   | 'disruptions' | 'recurringErrors' | 'failed' | 'slow' | 'lowScore' | 'thumbsDown' | 'expensive' | 'accessDenied' | 'missingTrace';
 
-export const ISSUE_BOXES: IssueBox[] = ['disruptions', 'recurringErrors', 'failed', 'slow', 'lowScore', 'thumbsDown', 'expensive', 'accessDenied', 'missingTrace'];
+/** Boxes shown in Issues. Disruptions is left out until it is defined (its type and list are kept to add back). */
+export const ISSUE_BOXES: IssueBox[] = ['recurringErrors', 'failed', 'slow', 'lowScore', 'thumbsDown', 'expensive', 'accessDenied', 'missingTrace'];
 
 export interface IssueCounts {
   counts: Record<IssueBox, number>;

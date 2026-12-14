@@ -7,7 +7,7 @@ export interface MetricText { label: string; info: string }
 export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   // adoption
   dau: a => ({ label: 'Daily active users (DAU)', info: `Average number of people who used ${a} on a day, across the days in this period.` }),
-  mau: a => ({ label: 'Monthly active users (MAU)', info: `People who used ${a} at least once in the 30 days up to the end of this period.` }),
+  mau: a => ({ label: 'Monthly active users (MAU)', info: `People who used ${a} at least once in the 30 days up to the last day of the selected period, whatever its length. Compared with the 30 days before that.` }),
   stickiness: a => ({ label: 'Stickiness (DAU / MAU)', info: `Daily active users divided by monthly active users: how much of the monthly user base uses ${a} on a typical day. Higher means it is becoming a daily habit.` }),
   newUsers: a => ({ label: 'New users', info: `People whose first ever question to ${a} was in this period.` }),
   conversations: () => ({ label: 'Conversations', info: 'Chat sessions people started. One conversation can hold several questions.' }),
@@ -51,6 +51,7 @@ export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   p95Wait: () => ({ label: '95th percentile wait', info: 'Only 5% of answers took longer than this.' }),
   copilotTimeShare: () => ({ label: 'Time spent in Copilot', info: 'Share of total waiting time spent in Copilot and its other agents.' }),
   cristalTimeShare: () => ({ label: 'Time spent in Cristal', info: 'Share of total waiting time spent inside Cristal.' }),
+  handoffTimeShare: () => ({ label: 'Time in handoff', info: 'Share of total waiting time spent passing the question from Copilot to Cristal and the answer back (the call and its return, outside Cristal’s own work). With Copilot and Cristal it adds up to 100%.' }),
   handoff: () => ({ label: 'Average handoff time', info: 'Time between Copilot calling Cristal and Cristal starting, plus the return trip.' }),
   failureRate: () => ({ label: 'Failure rate', info: 'Failed questions as a share of all questions. Access denied is not counted, because blocking it is correct.' }),
   cristalFailuresOps: () => ({ label: 'Cristal failures', info: 'Failures inside Cristal or while reaching it.' }),
@@ -64,7 +65,7 @@ export const METRIC_TEXT: Record<string, (a: string) => MetricText> = {
   noRows: () => ({ label: 'Returned no rows', info: 'Queries that ran but returned nothing. Often a wrong filter or date.' }),
   slowQueries: () => ({ label: 'Slow queries (over 10 s)', info: 'Queries that took longer than 10 seconds to run.' }),
   latestCheck: () => ({ label: 'Latest quality check', info: 'Result of the latest automatic run against the fixed set of test questions.' }),
-  gotWorse: () => ({ label: 'Got worse since last run', info: 'Test questions that passed in the previous run but failed in the latest one.' }),
+  gotWorse: () => ({ label: 'Regressions', info: 'Test questions that passed in the previous run but failed in the latest one.' }),
   needsReview: () => ({ label: 'Answers needing review', info: 'Real answers waiting for a person to review them.' }),
   reviewed: () => ({ label: 'Reviewed', info: 'Answers a reviewer has already looked at.' }),
   reviewerAgreement: () => ({ label: 'Reviewer agreement with checks', info: 'Shows whether the automatic checks can be trusted. Needs reviewed answers to calculate.' }),

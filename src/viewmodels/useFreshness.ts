@@ -6,6 +6,12 @@ import { queryKeys } from '@/services/queryKeys';
 export const FRESHNESS_POLL_MS = 5 * 60_000;
 
 /**
+ * Refresh is switched off for now: the data version is read once when the page opens, with no polling,
+ * no re-check on returning to the tab, and the Refresh button flagged TBD. Set to true to switch it back on.
+ */
+export const REFRESH_ENABLED = false;
+
+/**
  * The current data version. Every data query key includes it, so a new version makes visible
  * sections refetch on their own. Nothing else polls.
  */
@@ -13,9 +19,10 @@ export function useFreshness() {
   const q = useQuery({
     queryKey: queryKeys.freshness(),
     queryFn: dashboardService.getFreshness,
-    refetchInterval: FRESHNESS_POLL_MS,
+    refetchInterval: REFRESH_ENABLED ? FRESHNESS_POLL_MS : false,
     refetchIntervalInBackground: false,
-    staleTime: 0,
+    refetchOnWindowFocus: REFRESH_ENABLED,
+    staleTime: REFRESH_ENABLED ? 0 : Infinity,
   });
   return { ...q, version: q.data?.dataVersion };
 }

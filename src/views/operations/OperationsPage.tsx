@@ -1,11 +1,10 @@
 import { IssuesSection } from './IssuesSection';
-import { EarlyWarningsSection, FailuresSection, PerformanceSection } from './sections/WarningsPerformanceFailures';
+import { FailuresSection, PerformanceSection } from './sections/WarningsPerformanceFailures';
 import { ConsumptionSection, QualityChecksSection, SqlHealthSection } from './sections/SqlQualityConsumption';
 import { DataFreshnessSection, ReleasesSection, TelemetrySection, UsageSection } from './sections/UsageFreshnessTelemetryReleases';
 
 const SECTIONS = [
   { id: 'issues', label: 'Issues' },
-  { id: 'early-warnings', label: 'Early warnings' },
   { id: 'performance', label: 'Performance' },
   { id: 'failures', label: 'Failures and errors' },
   { id: 'sql-health', label: 'SQL health' },
@@ -17,7 +16,10 @@ const SECTIONS = [
   { id: 'releases', label: 'Release history' },
 ];
 
-/** Operations: section links, then every section. Each section loads on its own. */
+/**
+ * Operations: section links, then every section. Each section loads on its own.
+ * Early warnings is left out until its thresholds are agreed (EarlyWarningsSection is kept to add back).
+ */
 export function OperationsPage() {
   return (
     <div className="flex flex-col gap-4">
@@ -25,7 +27,6 @@ export function OperationsPage() {
         {SECTIONS.map(s => <a key={s.id} href={'#' + s.id}>{s.label}</a>)}
       </nav>
       <IssuesSection />
-      <EarlyWarningsSection />
       <PerformanceSection />
       <FailuresSection />
       <SqlHealthSection />

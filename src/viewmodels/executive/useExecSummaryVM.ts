@@ -1,4 +1,5 @@
 import { comparisonLine, formatValue, type Trend } from '@/lib/metricFormat';
+import { dayLabel } from '@/lib/dates';
 import { fmtPct, fmtWait } from '@/lib/format';
 import { metricText, type Better, type ExecSectionId, type GlanceStatus, type GlanceTile, type Metric, type SummaryProblems } from '@/models';
 import { dashboardService } from '@/services/dashboardService';
@@ -18,7 +19,7 @@ interface AreaText { area: string; caption: string; better: Better; info: (a: st
 
 const AREA: Record<ExecSectionId, AreaText> = {
   adoption: { area: 'Adoption', caption: 'monthly active users (MAU)', better: 'up', target: () => '',
-    info: a => `People who used ${a} at least once in the 30 days up to the end of this period, compared with the 30 days before.` },
+    info: a => `People who used ${a} at least once in the 30 days up to the last day of the selected period, whatever its length, compared with the 30 days before.` },
   quality: { area: 'Answer quality', caption: 'trust score', better: 'up', target: t => (t.status === 'unavailable' ? 'Quality checks aren’t connected yet' : `Target: ${fmtPct(t.target ?? 0.85)} or more`),
     info: () => 'One score for how far answers can be trusted, combining accuracy (40%), groundedness (40%) and completeness (20%).' },
   experience: { area: 'User experience', caption: 'average wait', better: 'down', target: t => `Target: under ${fmtWait(t.target ?? 45)} average wait`,
@@ -61,10 +62,13 @@ export function useExecSummaryVM() {
 
   const tiles: GlanceTileVM[] = (data?.tiles ?? []).map(t => {
     const a = AREA[t.section];
-    const asMetric: Metric = { key: t.section, value: t.value, previous: t.previous, unit: t.unit, better: a.better, scalable: false };
+    // Cost is a total, so it is adjusted when the windows differ in length (this month vs. all of last month).
+    const asMetric: Metric = { key: t.section, value: t.value, previous: t.previous, unit: t.unit, better: a.better, scalable: t.section === 'cost' };
     const c = t.status === 'unavailable' ? { text: '', trend: 'neutral' as Trend } : comparisonLine(asMetric, w);
     return {
-      id: t.section, area: a.area, value: formatValue(t.value, t.unit), caption: a.caption, info: a.info(assistant, t),
+      id: t.section, area: a.area, value: formatValue(t.value, t.unit), info: a.info(assistant, t),
+      // MAU always covers 30 days, so say which ones: switching from 15 to 30 days doesn't change it.
+      caption: t.section === 'adoption' && w ? `${a.caption} · 30 days to ${dayLabel(w.cur.to)}` : a.caption,
       target: a.target(t), unavailable: t.status === 'unavailable', change: c.text, trend: c.trend, status: STATUS[t.status].label, variant: STATUS[t.status].variant, href: '#' + t.section,
     };
   });
@@ -73,7 +77,11 @@ export function useExecSummaryVM() {
     .filter(x => x.c.trend !== 'neutral')
     .map(x => ({ good: x.c.trend === 'good', text: `${metricText(x.m.key, assistant).label} ${formatValue(x.m.value, x.m.unit)} (${inSentence(x.c.text)})` }));
 
+  // "Summary · last 15 days (16 Nov – 30 Nov)", so the period the figures cover is always visible.
+  const title = !w ? 'Summary' : w.periodText === w.rangeText ? `Summary · ${w.rangeText}` : `Summary · ${w.periodText} (${w.rangeText})`;
+
   return {
+    title,
     loading: isPending,
     error: error ? 'Couldn’t load the summary.' : '',
     retry: refetch,

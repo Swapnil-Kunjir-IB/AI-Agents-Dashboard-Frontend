@@ -17,7 +17,7 @@ interface OperationsState {
 }
 
 export const useOperationsStore = create<OperationsState>()(set => ({
-  issueBox: 'disruptions',
+  issueBox: 'recurringErrors',
   issueSearch: {},
   setIssueBox: b => set({ issueBox: b }),
   setIssueSearch: (b, text) => set(s => ({ issueSearch: { ...s.issueSearch, [b]: text } })),
